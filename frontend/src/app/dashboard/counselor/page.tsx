@@ -10,464 +10,11 @@ import {
   IconSearch, IconBriefcase, IconMessage, IconLightbulb,
   IconPlus, IconTrash, IconEdit, IconMail, IconPhone, IconMapPin,
   IconClose, IconCheck, IconLoader, IconAlert, IconInfo,
-  IconDollar, IconZap, IconTrendingUp, IconStar,
+  IconDollar, IconZap, IconTrendingUp, IconStar, IconArrowLeft,
 } from '../../../lib/icons';
 import { cn, formatDate, formatCurrency } from '../../../lib/utils';
 
-// ── Inline types for review ───────────────────────────────────────────────────
-
-interface SelectedCareerItem {
-  careerId: string; careerTitle: string; compatibilityScore: number;
-  industry?: string; jobOutlook?: string; salaryMin?: number; salaryMax?: number;
-}
-interface DetailSelection {
-  id: string; selectedCareers: SelectedCareerItem[]; note?: string; createdAt: string;
-  student: {
-    id: string; firstName: string; lastName: string; email: string;
-    studentProfile?: {
-      bio?: string; interests: string[]; careerGoals: string[]; overallGPA?: number;
-      institution?: string; gradeLevel?: string;
-      skills: { name: string; proficiencyLevel: string }[];
-      academicRecords: { subject: string; grade: string; year: number }[];
-    };
-  };
-  recommendation: {
-    id: string; version: number; overallInsights: string[];
-    strengthAreas: string[]; developmentAreas: string[];
-  };
-  reviews: {
-    id: string; status: ReviewStatus; feedback: string;
-    expandedAdvice?: string; planOutline?: string;
-    modifiedCareers?: SelectedCareerItem[];
-    createdAt: string;
-    counselor: { id: string; firstName: string; lastName: string };
-  }[];
-}
-
-const STATUS_OPTIONS: { value: ReviewStatus; label: string; desc: string; color: string; activeColor: string }[] = [
-  { value: 'approved', label: 'Approve',  desc: 'The selected careers look great — proceed as chosen.',     color: 'border-emerald-300', activeColor: 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300' },
-  { value: 'modified', label: 'Modify',   desc: 'Suggest changes to which careers to focus on.',             color: 'border-blue-300',    activeColor: 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' },
-  { value: 'expanded', label: 'Expand',   desc: 'The selections are good, with additional guidance added.',  color: 'border-violet-300',  activeColor: 'border-violet-500 bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300' },
-];
-
-const outlookColor: Record<string, string> = {
-  high_demand: 'bg-emerald-100 text-emerald-700', growing: 'bg-blue-100 text-blue-700',
-  stable: 'bg-gray-100 text-gray-700', declining: 'bg-red-100 text-red-700',
-};
-
-// ── Review Modal ──────────────────────────────────────────────────────────────
-
-function ReviewModal({ selectionId, onClose }: { selectionId: string; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const [status, setStatus]           = useState<ReviewStatus>('approved');
-  const [feedback, setFeedback]       = useState('');
-  const [expandedAdvice, setExpanded] = useState('');
-  const [planOutline, setPlan]        = useState('');
-  const [modifyMode, setModifyMode]   = useState(false);
-  const [modifiedIds, setModified]    = useState<Set<string>>(new Set());
-
-  // Close on Escape
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', handler); document.body.style.overflow = ''; };
-  }, [onClose]);
-
-  const { data: selection, isLoading } = useQuery({
-    queryKey: ['selectionDetail', selectionId],
-    queryFn: async () => {
-      const res = await apiClient.get<ApiResponse<DetailSelection>>(`/workflow/selections/${selectionId}`);
-      return res.data.data;
-    },
-  });
-
-  const submitReview = useMutation({
-    mutationFn: async () => {
-      const selectedCareers = selection?.selectedCareers ?? [];
-      const modifiedCareers = modifyMode ? selectedCareers.filter((c) => modifiedIds.has(c.careerId)) : undefined;
-      await apiClient.post(`/workflow/selections/${selectionId}/review`, {
-        status, feedback: feedback.trim(),
-        expandedAdvice: expandedAdvice.trim() || undefined,
-        planOutline: planOutline.trim() || undefined,
-        modifiedCareers,
-      });
-    },
-    onSuccess: () => {
-      // Force immediate refetch so stats and list update without delay
-      queryClient.refetchQueries({ queryKey: ['counselorQueue'] });
-      queryClient.refetchQueries({ queryKey: ['pendingCount'] });
-      queryClient.refetchQueries({ queryKey: ['reviewedCount'] });
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-      onClose();
-    },
-  });
-
-  const toggleModified = (careerId: string) => {
-    setModified((prev) => { const n = new Set(prev); n.has(careerId) ? n.delete(careerId) : n.add(careerId); return n; });
-  };
-
-  const { student, recommendation, reviews } = selection ?? {};
-  const profile         = student?.studentProfile;
-  const careers         = Array.isArray(selection?.selectedCareers) ? selection!.selectedCareers : [];
-  const alreadyReviewed = (reviews?.length ?? 0) > 0;
-  const lastReview      = reviews?.[reviews.length - 1];
-
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center overflow-y-auto py-6 px-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="relative w-full max-w-7xl bg-background rounded-3xl border shadow-artistic-lg animate-fade-in-scale overflow-hidden">
-
-        {/* Modal header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b bg-card">
-          <div>
-            {isLoading ? (
-              <div className="h-6 w-48 bg-secondary animate-pulse rounded" />
-            ) : (
-              <h2 className="font-display font-bold text-xl">
-                Review: {student?.firstName} {student?.lastName}
-              </h2>
-            )}
-            {selection && (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Submitted {new Date(selection.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
-                {' · '}Rec v{recommendation?.version}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            {alreadyReviewed && (
-              <span className="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5">
-                <IconCheckCircle className="w-3.5 h-3.5" /> Already Reviewed
-              </span>
-            )}
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
-              <IconClose className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Modal body */}
-        {isLoading ? (
-          <div className="flex items-center justify-center py-24 gap-3">
-            <IconLoader className="w-6 h-6 animate-spin text-primary" />
-            <p className="text-muted-foreground">Loading student profile…</p>
-          </div>
-        ) : !selection ? (
-          <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
-            <IconAlert className="w-12 h-12 text-destructive" />
-            <p className="font-semibold">Selection not found</p>
-          </div>
-        ) : (
-          <div className="grid lg:grid-cols-[1fr_1fr_1fr] gap-0 divide-y lg:divide-y-0 lg:divide-x">
-
-            {/* ── Column 1: Student Profile ───────────────────────────────────── */}
-            <div className="space-y-4 p-6 overflow-y-auto max-h-[75vh]">
-              <h3 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wide">Student Profile</h3>
-
-              <div className="rounded-2xl border bg-card p-4 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-gradient-artistic flex items-center justify-center text-sm font-bold text-white shrink-0">
-                    {student!.firstName[0]}{student!.lastName[0]}
-                  </div>
-                  <div>
-                    <p className="font-semibold">{student!.firstName} {student!.lastName}</p>
-                    <p className="text-xs text-muted-foreground">{student!.email}</p>
-                    {profile?.institution && (
-                      <p className="text-xs text-muted-foreground">{profile.institution}{profile.gradeLevel ? ` · ${profile.gradeLevel}` : ''}</p>
-                    )}
-                  </div>
-                </div>
-                {profile?.overallGPA && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <IconStar className="w-4 h-4 text-amber-500" />
-                    <span className="font-medium">GPA: {profile.overallGPA.toFixed(2)}</span>
-                  </div>
-                )}
-                {profile?.bio && <p className="text-sm text-muted-foreground leading-relaxed">{profile.bio}</p>}
-              </div>
-
-              {profile?.interests && profile.interests.length > 0 && (
-                <div className="rounded-2xl border bg-card p-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Interests</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {profile.interests.map((i) => (
-                      <span key={i} className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">{i}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {profile?.careerGoals && profile.careerGoals.length > 0 && (
-                <div className="rounded-2xl border bg-card p-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Career Goals</p>
-                  <ul className="space-y-1">
-                    {profile.careerGoals.map((g, i) => (
-                      <li key={i} className="text-sm flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />{g}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {profile?.skills && profile.skills.length > 0 && (
-                <div className="rounded-2xl border bg-card p-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Skills ({profile.skills.length})</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {profile.skills.slice(0, 12).map((s, i) => (
-                      <span key={i} className="px-2 py-0.5 rounded-lg bg-secondary text-xs">{s.name}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {recommendation!.strengthAreas.length > 0 && (
-                <div className="rounded-2xl border bg-card p-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
-                    <IconTrendingUp className="w-3 h-3" /> AI Strengths
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {recommendation!.strengthAreas.map((s) => (
-                      <span key={s} className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 text-xs">{s}</span>
-                    ))}
-                  </div>
-                  {recommendation!.developmentAreas.length > 0 && (
-                    <div className="mt-2 pt-2 border-t">
-                      <p className="text-[10px] text-muted-foreground mb-1.5">Development Areas</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {recommendation!.developmentAreas.map((d) => (
-                          <span key={d} className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 text-xs">{d}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* ── Column 2: Selected Careers ──────────────────────────────────── */}
-            <div className="space-y-4 p-6 overflow-y-auto max-h-[75vh]">
-              <h3 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wide">
-                Selected Careers ({careers.length})
-              </h3>
-
-              {selection.note && (
-                <div className="rounded-xl border border-blue-200 bg-blue-50 dark:bg-blue-900/20 p-3 text-sm">
-                  <p className="font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-1 mb-1">
-                    <IconInfo className="w-3.5 h-3.5" /> Student Note
-                  </p>
-                  <p className="text-blue-600 dark:text-blue-400">{selection.note}</p>
-                </div>
-              )}
-
-              {modifyMode && (
-                <div className="rounded-xl border border-blue-200 bg-blue-50 dark:bg-blue-900/20 p-3 text-xs text-blue-700 dark:text-blue-300">
-                  <p className="font-semibold mb-1 flex items-center gap-1"><IconInfo className="w-3.5 h-3.5" /> Modify Mode</p>
-                  <p>Check the careers to keep in the modified plan.</p>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                {careers.map((c) => (
-                  <div
-                    key={c.careerId}
-                    className={cn(
-                      'rounded-2xl border bg-card p-4 transition-all',
-                      modifyMode && modifiedIds.has(c.careerId) && 'border-primary/60 bg-primary/5',
-                      modifyMode && !modifiedIds.has(c.careerId) && 'opacity-50',
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      {modifyMode && (
-                        <button
-                          onClick={() => toggleModified(c.careerId)}
-                          className={cn(
-                            'w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all',
-                            modifiedIds.has(c.careerId) ? 'bg-primary border-primary text-white' : 'border-border',
-                          )}
-                        >
-                          {modifiedIds.has(c.careerId) && <IconCheck className="w-3 h-3" />}
-                        </button>
-                      )}
-                      <div className="w-10 h-10 rounded-xl bg-gradient-artistic flex items-center justify-center shrink-0">
-                        <IconBriefcase className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm">{c.careerTitle}</p>
-                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          {c.industry && <span className="text-xs text-muted-foreground">{c.industry}</span>}
-                          {c.jobOutlook && (
-                            <span className={cn('px-1.5 py-0.5 rounded-full text-[10px] font-medium', outlookColor[c.jobOutlook] ?? 'bg-gray-100 text-gray-700')}>
-                              {c.jobOutlook.replace('_', ' ')}
-                            </span>
-                          )}
-                        </div>
-                        {c.salaryMin && c.salaryMax && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-0.5 mt-0.5">
-                            <IconDollar className="w-3 h-3" />
-                            {formatCurrency(c.salaryMin)} – {formatCurrency(c.salaryMax)} / yr
-                          </p>
-                        )}
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-lg font-bold text-primary">{c.compatibilityScore}</span>
-                        <p className="text-[10px] text-muted-foreground">% match</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {recommendation!.overallInsights.length > 0 && (
-                <div className="rounded-2xl border bg-card p-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
-                    <IconZap className="w-3 h-3" /> AI Overall Insights
-                  </p>
-                  <ul className="space-y-1.5">
-                    {recommendation!.overallInsights.map((ins, i) => (
-                      <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                        <span className="w-1 h-1 rounded-full bg-primary mt-1.5 shrink-0" />{ins}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            {/* ── Column 3: Review Form ────────────────────────────────────────── */}
-            <div className="space-y-4 p-6 overflow-y-auto max-h-[75vh]">
-              <h3 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wide">
-                {alreadyReviewed ? 'Review Submitted' : 'Write Review'}
-              </h3>
-
-              {/* Previous review */}
-              {alreadyReviewed && lastReview && (
-                <div className={cn(
-                  'rounded-2xl border p-4',
-                  lastReview.status === 'approved' ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200' :
-                  lastReview.status === 'modified' ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200' :
-                  'bg-violet-50 dark:bg-violet-900/20 border-violet-200'
-                )}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <IconCheckCircle className="w-4 h-4 text-emerald-600" />
-                    <p className="text-sm font-semibold">
-                      Submitted {new Date(lastReview.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </p>
-                  </div>
-                  <p className="text-xs font-semibold capitalize mb-1">{lastReview.status}</p>
-                  <p className="text-sm text-muted-foreground">{lastReview.feedback}</p>
-                  {lastReview.expandedAdvice && (
-                    <div className="mt-2 pt-2 border-t">
-                      <p className="text-xs font-medium mb-1">Expanded Advice</p>
-                      <p className="text-xs text-muted-foreground">{lastReview.expandedAdvice}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {!alreadyReviewed && (
-                <>
-                  {/* Status picker — as button group, no scrolling */}
-                  <div>
-                    <p className="text-sm font-semibold mb-2">Decision</p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {STATUS_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() => {
-                            setStatus(opt.value);
-                            setModifyMode(opt.value === 'modified');
-                            if (opt.value === 'modified') {
-                              setModified(new Set(careers.map((c) => c.careerId)));
-                            }
-                          }}
-                          className={cn(
-                            'flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 text-center transition-all',
-                            status === opt.value ? opt.activeColor : 'border-border bg-card hover:border-border/80 text-muted-foreground hover:text-foreground'
-                          )}
-                        >
-                          <span className="font-semibold text-sm">{opt.label}</span>
-                          <span className="text-[10px] leading-tight opacity-75">{opt.desc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Feedback */}
-                  <div>
-                    <label className="text-sm font-semibold block mb-1.5">
-                      Feedback <span className="text-destructive">*</span>
-                    </label>
-                    <textarea
-                      value={feedback}
-                      onChange={(e) => setFeedback(e.target.value)}
-                      placeholder="Write your personalised feedback for the student…"
-                      rows={4}
-                      className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm outline-none focus:ring-2 focus:ring-primary resize-none"
-                    />
-                    {feedback.length < 20 && feedback.length > 0 && (
-                      <p className="text-xs text-amber-600 mt-1">{feedback.length}/20 min characters</p>
-                    )}
-                  </div>
-
-                  {/* Expanded advice */}
-                  <div>
-                    <label className="text-sm font-semibold block mb-1.5">
-                      Expanded Advice <span className="text-muted-foreground text-xs font-normal">(optional)</span>
-                    </label>
-                    <textarea
-                      value={expandedAdvice}
-                      onChange={(e) => setExpanded(e.target.value)}
-                      placeholder="Additional guidance, resources, or context…"
-                      rows={3}
-                      className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm outline-none focus:ring-2 focus:ring-primary resize-none"
-                    />
-                  </div>
-
-                  {/* Plan outline */}
-                  <div>
-                    <label className="text-sm font-semibold block mb-1.5">
-                      Plan Outline <span className="text-muted-foreground text-xs font-normal">(one goal per line)</span>
-                    </label>
-                    <textarea
-                      value={planOutline}
-                      onChange={(e) => setPlan(e.target.value)}
-                      placeholder={`Key goals for the career plan…\ne.g. Complete a Python course by Q1\nBuild a portfolio project`}
-                      rows={4}
-                      className="w-full px-3 py-2.5 rounded-xl border bg-background text-sm outline-none focus:ring-2 focus:ring-primary resize-none font-mono"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">First half → short-term goals · Second half → long-term goals</p>
-                  </div>
-
-                  {submitReview.isError && (
-                    <div className="rounded-xl border border-destructive/30 bg-destructive/8 text-destructive p-3 text-sm">
-                      {(submitReview.error as { response?: { data?: { message: string } } })?.response?.data?.message ?? 'Failed to submit review.'}
-                    </div>
-                  )}
-
-                  <button
-                    onClick={() => submitReview.mutate()}
-                    disabled={submitReview.isPending || feedback.trim().length < 20}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 disabled:opacity-50 transition-colors"
-                  >
-                    {submitReview.isPending
-                      ? <><IconLoader className="w-4 h-4 animate-spin" /> Submitting…</>
-                      : <><IconCheckCircle className="w-4 h-4" /> Submit Review & Create Career Plan</>
-                    }
-                  </button>
-                  <p className="text-xs text-muted-foreground text-center">This automatically generates a career plan for the student.</p>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+// ── Counselor: Review Queue page content ─────────────────────────────────────
 
 // ── Review Queue Tab ──────────────────────────────────────────────────────────
 
@@ -499,7 +46,7 @@ function ReviewBadge({ reviews }: { reviews: { status: string }[] }) {
   );
 }
 
-function ReviewQueueTab({ onReview }: { onReview: (id: string) => void }) {
+function ReviewQueueTab() {
   const [tab, setTab]       = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage]     = useState(1);
@@ -614,13 +161,13 @@ function ReviewQueueTab({ onReview }: { onReview: (id: string) => void }) {
                       </div>
                       <div className="flex items-center gap-2">
                         <ReviewBadge reviews={sel.reviews} />
-                        <button
-                          onClick={() => onReview(sel.id)}
+                        <Link
+                          href={`/dashboard/counselor/reviews/${sel.id}`}
                           className={cn('px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5',
                             isReviewed ? 'bg-secondary text-foreground hover:bg-secondary/70' : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-artistic')}
                         >
                           {isReviewed ? 'View Review' : 'Review Now'} <IconArrowRight className="w-3 h-3" />
-                        </button>
+                        </Link>
                       </div>
                     </div>
                     {careers.length > 0 && (
@@ -765,9 +312,11 @@ function CareerAdviceTab() {
       )}
 
       <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Your Posts ({data?.meta.total ?? 0})</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-4">Your Posts ({data?.meta.total ?? 0})</p>
         {isLoading ? (
-          <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="rounded-2xl border bg-card p-5 animate-pulse h-20" />)}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="rounded-2xl border bg-card p-5 animate-pulse h-32" />)}
+          </div>
         ) : adviceList.length === 0 ? (
           <div className="rounded-2xl border bg-card p-12 text-center">
             <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center mx-auto mb-4"><IconLightbulb className="w-7 h-7 text-emerald-500" /></div>
@@ -775,26 +324,35 @@ function CareerAdviceTab() {
             <p className="text-sm text-muted-foreground max-w-xs mx-auto">Share career insights — your posts appear in students' Career Advice section.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {adviceList.map((advice) => {
               const cat = CATEGORY_CONFIG[advice.category] ?? CATEGORY_CONFIG.general;
               return (
-                <div key={advice.id} className="flex gap-0 rounded-2xl border bg-card overflow-hidden transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  <div className={cn('w-1 shrink-0', cat.stripe)} />
-                  <div className="flex-1 p-5 min-w-0">
-                    <div className="flex items-start justify-between gap-3 flex-wrap">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <p className="font-semibold text-sm truncate">{advice.title}</p>
-                          <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium shrink-0', cat.color)}>{cat.label}</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground line-clamp-2">{advice.content}</p>
-                        <p className="text-xs text-muted-foreground mt-1.5">{formatDate(advice.createdAt)}</p>
+                <div key={advice.id} className="group relative flex flex-col h-full rounded-2xl border bg-card hover:border-primary/40 hover:shadow-sm transition-all duration-200 overflow-hidden">
+                  <div className={cn('h-1 w-full shrink-0', cat.stripe)} />
+                  <div className="p-5 flex flex-col h-full">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider', cat.color)}>
+                        {cat.label}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => startEdit(advice)} className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors" title="Edit"><IconEdit className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => deleteMutation.mutate(advice.id)} disabled={deleteMutation.isPending} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Delete"><IconTrash className="w-3.5 h-3.5" /></button>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button onClick={() => startEdit(advice)} className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors" title="Edit"><IconEdit className="w-3.5 h-3.5" /></button>
-                        <button onClick={() => deleteMutation.mutate(advice.id)} disabled={deleteMutation.isPending} className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Delete"><IconTrash className="w-3.5 h-3.5" /></button>
-                      </div>
+                    </div>
+
+                    <h3 className="font-semibold text-sm mb-2 line-clamp-1 group-hover:text-primary transition-colors">
+                      {advice.title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-4 flex-1">
+                      {advice.content}
+                    </p>
+
+                    <div className="flex items-center justify-between mt-auto pt-3 border-t border-border/60">
+                      <span className="text-[10px] text-muted-foreground">{formatDate(advice.createdAt)}</span>
+                      <span className="text-[10px] font-medium text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        Manage <IconArrowRight className="w-2.5 h-2.5" />
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -816,29 +374,31 @@ const MAIN_TABS = [
 
 export default function CounselorQueuePage() {
   const [activeTab, setActiveTab]     = useState<'queue' | 'advice'>('queue');
-  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h1 className="font-display text-3xl font-bold">Counselor Dashboard</h1>
-        <p className="text-muted-foreground mt-1">Review student submissions and share career guidance</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <Link href="/dashboard" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 mb-2">
+            <IconArrowLeft className="w-3 h-3" /> Back to Dashboard
+          </Link>
+          <h1 className="font-display text-3xl font-bold">Counselor Queue</h1>
+          <p className="text-muted-foreground mt-1">Review student submissions and share career guidance</p>
+        </div>
+
+        <div className="flex gap-1.5 bg-secondary rounded-xl p-1 w-fit">
+          {MAIN_TABS.map((t) => (
+            <button key={t.value} onClick={() => setActiveTab(t.value as 'queue' | 'advice')}
+              className={cn('px-4 py-2 rounded-lg text-sm font-medium transition-all',
+                activeTab === t.value ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="flex gap-1.5 bg-secondary rounded-xl p-1 w-fit">
-        {MAIN_TABS.map((t) => (
-          <button key={t.value} onClick={() => setActiveTab(t.value as 'queue' | 'advice')}
-            className={cn('px-4 py-2 rounded-lg text-sm font-medium transition-all',
-              activeTab === t.value ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'queue'  && <ReviewQueueTab onReview={(id) => setReviewingId(id)} />}
+      {activeTab === 'queue'  && <ReviewQueueTab />}
       {activeTab === 'advice' && <CareerAdviceTab />}
-
-      {reviewingId && <ReviewModal selectionId={reviewingId} onClose={() => setReviewingId(null)} />}
     </div>
   );
 }

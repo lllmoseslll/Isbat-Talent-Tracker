@@ -44,13 +44,13 @@ function StatCard({
   icon: React.ElementType; color: string; bg: string;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5">
-      <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center mb-3', bg)}>
-        <Icon className={cn('w-5 h-5', color)} />
+    <div className={cn('rounded-[2rem] border bg-card p-8 shadow-sm transition-transform hover:-translate-y-1', bg)}>
+      <div className="w-12 h-12 rounded-2xl bg-background flex items-center justify-center mb-6 shadow-sm">
+        <Icon className={cn('w-6 h-6', color)} />
       </div>
-      <p className="font-display text-3xl font-bold">{value}</p>
-      <p className="text-sm text-muted-foreground mt-0.5">{label}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1 font-medium">{sub}</p>}
+      <p className="font-display font-black text-4xl tracking-tight">{value}</p>
+      <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mt-2">{label}</p>
+      {sub && <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mt-2">{sub}</p>}
     </div>
   );
 }
@@ -59,9 +59,9 @@ function StatCard({
 
 function ProgressBar({ value, color = 'bg-primary' }: { value: number; color?: string }) {
   return (
-    <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden">
+    <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
       <div
-        className={cn('h-full rounded-full transition-all duration-700', color)}
+        className={cn('h-full rounded-full transition-all duration-1000 ease-out', color)}
         style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
       />
     </div>
@@ -94,17 +94,17 @@ export default function AdminDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-10 animate-fade-in">
         <div>
-          <h1 className="font-display text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Platform performance overview</p>
+          <h1 className="font-display font-black text-5xl">Dashboard</h1>
+          <p className="text-muted-foreground mt-2">Platform performance overview</p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border bg-card p-5 animate-pulse space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-secondary" />
-              <div className="h-7 bg-secondary rounded w-1/2" />
-              <div className="h-3 bg-secondary rounded w-3/4" />
+            <div key={i} className="rounded-[2rem] border bg-card p-8 animate-pulse space-y-6">
+              <div className="w-12 h-12 rounded-2xl bg-secondary" />
+              <div className="h-10 bg-secondary rounded-xl w-3/4" />
+              <div className="h-3 bg-secondary rounded-lg w-1/2" />
             </div>
           ))}
         </div>
@@ -126,10 +126,10 @@ export default function AdminDashboardPage() {
 
   // Charts data
   const funnelData = [
-    { name: 'Total Students',  value: overview.totalStudents,     fill: '#6366f1' },
-    { name: 'Onboarded',       value: overview.studentsOnboarded, fill: '#8b5cf6' },
-    { name: 'Submitted',       value: overview.totalSelections,   fill: '#a78bfa' },
-    { name: 'Have Plans',      value: overview.studentsWithPlans, fill: '#c4b5fd' },
+    { name: 'Total Students',  value: overview.totalStudents,     fill: '#158E65' }, // Isbat Emerald
+    { name: 'Onboarded',       value: overview.studentsOnboarded, fill: '#1DA1F2' }, // Blue
+    { name: 'Submitted',       value: overview.totalSelections,   fill: '#F5A623' }, // Gold
+    { name: 'Have Plans',      value: overview.studentsWithPlans, fill: '#7B35E8' }, // Violet
   ];
 
   const counselorBarData = counselors.map((c) => ({
@@ -153,60 +153,60 @@ export default function AdminDashboardPage() {
     : 0;
 
   return (
-    <div className="space-y-8 max-w-7xl">
+    <div className="space-y-12 max-w-7xl animate-fade-in">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <div className="flex items-end justify-between flex-wrap gap-6">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-2">
             <IconShield className="w-5 h-5 text-rose-500" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Admin</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">System Admin</span>
           </div>
-          <h1 className="font-display text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Real-time performance across all users</p>
+          <h1 className="font-display font-black text-5xl tracking-tight">Platform <span className="text-primary">Pulse</span></h1>
+          <p className="text-muted-foreground text-lg mt-2">Real-time performance across all nodes</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <Link
             href="/dashboard/admin/users"
-            className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors flex items-center gap-2"
+            className="px-8 py-4 rounded-2xl bg-primary text-primary-foreground text-xs font-black uppercase tracking-[0.1em] hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
           >
-            <IconUsers className="w-4 h-4" /> Manage Users
+            Manage Users
           </Link>
-          <div className="px-3 py-1.5 rounded-full bg-rose-100 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-            Live
+          <div className="px-4 py-2 rounded-xl bg-rose-100 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
+            Live Feed
           </div>
         </div>
       </div>
 
       {/* Overview — 6 stat cards */}
       <div>
-        <h2 className="font-display font-semibold text-lg mb-4">Overview</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <h2 className="font-display font-black text-2xl mb-6">Overview</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
           <StatCard
-            label="Total Students"   value={overview.totalStudents}
-            icon={IconUser}          color="text-violet-500"  bg="bg-violet-50 dark:bg-violet-900/20"
+            label="Students"   value={overview.totalStudents}
+            icon={IconUser}          color="text-violet-500"  bg="bg-violet-50/50 dark:bg-violet-900/10"
           />
           <StatCard
             label="Onboarded"        value={overview.studentsOnboarded}
-            icon={IconCheckCircle}   color="text-emerald-500" bg="bg-emerald-50 dark:bg-emerald-900/20"
+            icon={IconCheckCircle}   color="text-primary" bg="bg-primary/10"
             sub={`${overview.onboardingRate}% rate`}
           />
           <StatCard
             label="Counselors"       value={overview.totalCounselors}
-            icon={IconUsers}         color="text-sky-500"     bg="bg-sky-50 dark:bg-sky-900/20"
+            icon={IconUsers}         color="text-sky-500"     bg="bg-sky-50/50 dark:bg-sky-900/10"
           />
           <StatCard
-            label="Reviews Given"    value={overview.totalReviews}
-            icon={IconMessage}       color="text-amber-500"   bg="bg-amber-50 dark:bg-amber-900/20"
+            label="Reviews"    value={overview.totalReviews}
+            icon={IconMessage}       color="text-amber-500"   bg="bg-amber-50/50 dark:bg-amber-900/10"
           />
           <StatCard
             label="Active Plans"     value={overview.studentsWithPlans}
-            icon={IconRoadmap}       color="text-indigo-500"  bg="bg-indigo-50 dark:bg-indigo-900/20"
+            icon={IconRoadmap}       color="text-indigo-500"  bg="bg-indigo-50/50 dark:bg-indigo-900/10"
             sub={`${overview.planRate}% rate`}
           />
           <StatCard
-            label="Pending Reviews"  value={overview.pendingSelections}
-            icon={IconClock}         color="text-orange-500"  bg="bg-orange-50 dark:bg-orange-900/20"
+            label="Pending"  value={overview.pendingSelections}
+            icon={IconClock}         color="text-rose-500"  bg="bg-rose-50/50 dark:bg-rose-900/10"
           />
         </div>
       </div>
@@ -359,106 +359,78 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Counselor performance table */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
-        <div className="px-5 py-4 border-b flex items-center gap-2">
-          <IconUsers className="w-4 h-4 text-primary" />
-          <p className="font-semibold text-sm">Counselor Breakdown</p>
-          <span className="ml-auto text-xs text-muted-foreground">{counselors.length} counselor{counselors.length !== 1 ? 's' : ''}</span>
-        </div>
-        {counselors.length === 0 ? (
-          <div className="p-12 text-center">
-            <IconUsers className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm font-semibold text-muted-foreground">No counselors registered yet</p>
-            <Link href="/dashboard/admin/users" className="text-xs text-primary hover:underline mt-2 inline-block">
-              Create a counselor account →
-            </Link>
+      {/* Tables Section */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Counselor table */}
+        <div className="rounded-[2.5rem] border bg-card overflow-hidden shadow-sm">
+          <div className="px-8 py-6 border-b flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <IconUsers className="w-5 h-5 text-primary" />
+              <p className="font-black text-sm uppercase tracking-widest">Counselor Network</p>
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{counselors.length} Total</span>
           </div>
-        ) : (
-          <div className="divide-y">
+          <div className="divide-y border-border/60">
             {counselors.map((c, i) => (
-              <div key={c.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-secondary/30 transition-colors">
-                <div className="w-7 h-7 rounded-full bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-xs font-bold text-sky-700 dark:text-sky-300 shrink-0">
-                  {i + 1}
-                </div>
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+              <div key={c.id} className="flex items-center gap-4 px-8 py-5 hover:bg-secondary/20 transition-all group">
+                <div className="w-10 h-10 rounded-2xl bg-secondary flex items-center justify-center text-xs font-black text-muted-foreground shrink-0 group-hover:scale-110 transition-transform">
                   {c.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{c.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{c.email}</p>
+                  <p className="font-black text-sm truncate">{c.name}</p>
+                  <p className="text-[10px] font-bold text-muted-foreground truncate">{c.email}</p>
                 </div>
-                <div className="text-center shrink-0">
-                  <p className="font-bold text-sm">{c.totalReviews}</p>
-                  <p className="text-[10px] text-muted-foreground">Reviews</p>
-                </div>
-                <div className="text-center shrink-0">
-                  <p className="font-bold text-sm">{c.studentsAssigned}</p>
-                  <p className="text-[10px] text-muted-foreground">Students</p>
-                </div>
-                <div className="text-center shrink-0">
-                  <p className="font-bold text-sm">{c.advicePosts}</p>
-                  <p className="text-[10px] text-muted-foreground">Posts</p>
-                </div>
-                <div className="shrink-0 min-w-[120px]">
-                  <StarRating rating={c.avgRating} />
-                  {c.ratingCount > 0 && (
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {c.ratingCount} rating{c.ratingCount !== 1 ? 's' : ''}
-                    </p>
-                  )}
+                <div className="flex items-center gap-6">
+                  <div className="text-right">
+                    <p className="font-black text-sm">{c.totalReviews}</p>
+                    <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Reviews</p>
+                  </div>
+                  <div className="w-12 h-1 bg-secondary rounded-full overflow-hidden">
+                    <div className="h-full bg-primary" style={{ width: `${(c.totalReviews / (overview.totalReviews || 1)) * 100}%` }} />
+                  </div>
                 </div>
               </div>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* Recent students */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
-        <div className="px-5 py-4 border-b flex items-center gap-2">
-          <IconUser className="w-4 h-4 text-primary" />
-          <p className="font-semibold text-sm">Recent Students</p>
-          <span className="ml-auto text-xs text-muted-foreground">{recentStudents.length} shown</span>
         </div>
-        {recentStudents.length === 0 ? (
-          <div className="p-12 text-center">
-            <IconUsers className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">No students yet</p>
+
+        {/* Recent students */}
+        <div className="rounded-[2.5rem] border bg-card overflow-hidden shadow-sm">
+          <div className="px-8 py-6 border-b flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <IconUser className="w-5 h-5 text-violet-500" />
+              <p className="font-black text-sm uppercase tracking-widest">Student Pulse</p>
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">New Arrivals</span>
           </div>
-        ) : (
-          <div className="divide-y">
+          <div className="divide-y border-border/60">
             {recentStudents.map((s) => (
-              <div key={s.id} className="flex items-center gap-4 px-5 py-3 hover:bg-secondary/30 transition-colors">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+              <div key={s.id} className="flex items-center gap-4 px-8 py-5 hover:bg-secondary/20 transition-all group">
+                <div className="w-10 h-10 rounded-2xl bg-violet-100 dark:bg-violet-900/20 flex items-center justify-center text-xs font-black text-violet-600 shrink-0 group-hover:scale-110 transition-transform">
                   {s.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{s.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{s.email}</p>
+                  <p className="font-black text-sm truncate">{s.name}</p>
+                  <p className="text-[10px] font-bold text-muted-foreground truncate">{s.email}</p>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap justify-end">
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="font-black text-sm">{s.profileCompleteness}%</p>
+                    <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Profile</p>
+                  </div>
                   <span className={cn(
-                    'px-2 py-0.5 rounded-full text-[10px] font-medium',
+                    'px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest',
                     s.onboardingCompleted
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                      : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-amber-100 text-amber-700',
                   )}>
-                    {s.onboardingCompleted ? 'Onboarded' : 'Pending'}
+                    {s.onboardingCompleted ? 'Ready' : 'Pending'}
                   </span>
-                  <div className="text-right shrink-0 min-w-[60px]">
-                    <p className="text-xs font-bold">{s.profileCompleteness}%</p>
-                    <p className="text-[10px] text-muted-foreground">Profile</p>
-                  </div>
-                  <div className="flex gap-2 text-[10px] text-muted-foreground shrink-0">
-                    <span>{s.skillsCount} skills</span>
-                    <span>{s.assessmentCount} tests</span>
-                  </div>
                 </div>
               </div>
             ))}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

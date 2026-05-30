@@ -550,7 +550,7 @@ export default function OnboardingPage() {
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <IconBrain className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="font-bold">TalentTracker</span>
+          <span className="font-display font-bold">Isbat Talent Tracker</span>
           <span className="ml-auto text-sm text-muted-foreground">Career Discovery</span>
         </div>
       </header>

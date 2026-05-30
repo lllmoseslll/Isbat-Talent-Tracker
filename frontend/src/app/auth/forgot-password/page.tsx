@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
               <IconBrain className="w-6 h-6 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl">TalentTracker</span>
+            <span className="font-display font-bold text-xl">Isbat Talent Tracker</span>
           </Link>
           <h1 className="text-2xl font-bold">Forgot password?</h1>
           <p className="text-muted-foreground mt-1">Enter your email and we'll send a reset link</p>

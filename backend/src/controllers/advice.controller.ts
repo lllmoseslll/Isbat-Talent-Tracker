@@ -22,18 +22,31 @@ export async function createAdvice(req: AuthRequest, res: Response): Promise<voi
     if (!student) throw new NotFoundError('Student not found');
   }
 
-  const advice = await prisma.counselorAdvice.create({
-    data: {
-      counselorId: req.user!.userId,
-      title, content,
-      category: category ?? 'general',
-      isPublic: isPublic ?? true,
-      studentId: studentId ?? null,
-      contactEmail: contactEmail ?? null,
-      contactPhone: contactPhone ?? null,
-      contactOffice: contactOffice ?? null,
-    },
-    select: adviceSelect,
+  const advice = await prisma.$transaction(async (tx) => {
+    const adv = await tx.counselorAdvice.create({
+      data: {
+        counselorId: req.user!.userId,
+        title,
+        content,
+        category: category ?? 'general',
+        isPublic: isPublic ?? true,
+        studentId: studentId ?? null,
+        contactEmail: contactEmail ?? null,
+        contactPhone: contactPhone ?? null,
+        contactOffice: contactOffice ?? null,
+      },
+      select: adviceSelect,
+    });
+
+    // Automatically assign counselor to student if advice is specifically for them
+    if (studentId) {
+      await tx.studentProfile.updateMany({
+        where: { userId: studentId },
+        data: { counselorId: req.user!.userId },
+      });
+    }
+
+    return adv;
   });
 
   sendSuccess(res, advice, 'Advice posted successfully', 201);

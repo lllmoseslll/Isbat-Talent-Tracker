@@ -94,8 +94,8 @@ const config: Config = {
       },
 
       fontFamily: {
-        sans:    ['var(--font-inter)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-syne)', 'var(--font-inter)', 'system-ui', 'sans-serif'],
+        sans:    ['var(--font-nunito)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-sora)', 'var(--font-nunito)', 'system-ui', 'sans-serif'],
         mono:    ['var(--font-mono)', 'monospace'],
       },
 
@@ -109,7 +109,7 @@ const config: Config = {
       },
 
       backgroundImage: {
-        'gradient-artistic': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(292 72% 52%) 50%, hsl(var(--accent)) 100%)',
+        'gradient-artistic': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%)',
         'gradient-violet':   'linear-gradient(135deg, #7c3aed 0%, #9c70ff 100%)',
         'gradient-warm':     'linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(4 80% 58%) 100%)',
         'gradient-card':     'linear-gradient(145deg, hsl(var(--card)) 0%, hsl(var(--secondary)) 100%)',

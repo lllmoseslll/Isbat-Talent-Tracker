@@ -10,6 +10,7 @@ import {
 } from '../../../../lib/icons';
 import { cn, formatDate } from '../../../../lib/utils';
 import { PaginatedResponse } from '../../../../types';
+import { useAuthStore } from '../../../../stores/auth.store';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -252,6 +253,7 @@ function ConfirmDeleteModal({ user, onClose }: { user: ManagedUser; onClose: () 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function UserManagementPage() {
+  const { user: currentUser } = useAuthStore();
   const queryClient = useQueryClient();
   const [search, setSearch]       = useState('');
   const [roleFilter, setRole]     = useState('');
@@ -319,107 +321,115 @@ export default function UserManagementPage() {
         {meta && <span className="ml-auto text-xs text-muted-foreground">{meta.total} user{meta.total !== 1 ? 's' : ''}</span>}
       </div>
 
-      {/* Table */}
+      {/* Responsive Table */}
       <div className="rounded-2xl border bg-card overflow-hidden">
-        {isLoading ? (
-          <div className="divide-y">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-4 px-5 py-4 animate-pulse">
-                <div className="w-10 h-10 rounded-full bg-secondary shrink-0" />
-                <div className="flex-1 space-y-2"><div className="h-4 bg-secondary rounded w-1/3" /><div className="h-3 bg-secondary rounded w-1/2" /></div>
-              </div>
-            ))}
-          </div>
-        ) : users.length === 0 ? (
-          <div className="p-16 text-center">
-            <IconUsers className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <p className="font-semibold">No users found</p>
-            {search && <button onClick={() => setSearch('')} className="text-sm text-primary hover:underline mt-2">Clear search</button>}
-          </div>
-        ) : (
-          <div className="divide-y">
-            {users.map((u) => {
-              const initials = `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`.toUpperCase();
-              const gradients: Record<string, string> = {
-                admin: 'from-rose-500 to-red-600',
-                counselor: 'from-sky-500 to-blue-600',
-                student: 'from-violet-500 to-purple-600',
-              };
-              return (
-                <div key={u.id} className={cn('flex items-center gap-4 px-5 py-4 hover:bg-secondary/20 transition-colors', !u.isActive && 'opacity-60')}>
-                  {/* Avatar */}
-                  <div className={cn('w-10 h-10 rounded-full bg-gradient-to-br flex items-center justify-center text-xs font-bold text-white shrink-0', gradients[u.role] ?? gradients.student)}>
-                    {initials}
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-semibold text-sm">{u.firstName} {u.lastName}</p>
-                      <RoleBadge role={u.role} />
-                      {!u.isActive && (
-                        <span className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-xs font-semibold">Suspended</span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">{u.email}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Joined {formatDate(u.createdAt)}
-                      {u.lastLogin ? ` · Last login ${formatDate(u.lastLogin)}` : ' · Never logged in'}
-                    </p>
-                  </div>
-
-                  {/* Email verified indicator */}
-                  <div className="shrink-0 hidden sm:flex items-center gap-1 text-xs"
-                    title={u.isEmailVerified ? 'Email verified' : 'Email not verified'}>
-                    {u.isEmailVerified
-                      ? <IconCheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                      : <IconXCircle     className="w-3.5 h-3.5 text-muted-foreground/50" />
-                    }
-                    <span className={u.isEmailVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}>
-                      {u.isEmailVerified ? 'Verified' : 'Unverified'}
-                    </span>
-                  </div>
-
-                  {/* Active / suspended status badge */}
-                  <div className="shrink-0">
-                    {u.isActive
-                      ? <span className="flex items-center gap-1 text-xs text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">
-                          <IconCheckCircle className="w-3 h-3" /> Active
-                        </span>
-                      : <span className="flex items-center gap-1 text-xs text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
-                          Suspended
-                        </span>
-                    }
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button onClick={() => setEditing(u)} title="Edit" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors">
-                      <IconEdit className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => setResetting(u)} title="Reset password" className="p-2 rounded-lg text-muted-foreground hover:text-amber-600 hover:bg-amber-50 transition-colors">
-                      <IconRefresh className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => toggleMutation.mutate(u.id)}
-                      disabled={toggleMutation.isPending}
-                      title={u.isActive ? 'Suspend account' : 'Activate account'}
-                      className={cn('p-2 rounded-lg transition-colors',
-                        u.isActive
-                          ? 'text-muted-foreground hover:text-orange-600 hover:bg-orange-50'
-                          : 'text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50')}
-                    >
-                      {u.isActive ? <IconClose className="w-4 h-4" /> : <IconCheckCircle className="w-4 h-4" />}
-                    </button>
-                    <button onClick={() => setDeleting(u)} title="Delete account" className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
-                      <IconTrash className="w-4 h-4" />
-                    </button>
-                  </div>
+        <div className="overflow-x-auto">
+          {isLoading ? (
+            <div className="divide-y">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-4 px-5 py-4 animate-pulse">
+                  <div className="w-10 h-10 rounded-full bg-secondary shrink-0" />
+                  <div className="flex-1 space-y-2"><div className="h-4 bg-secondary rounded w-1/3" /><div className="h-3 bg-secondary rounded w-1/2" /></div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              ))}
+            </div>
+          ) : users.length === 0 ? (
+            <div className="p-16 text-center">
+              <IconUsers className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+              <p className="font-semibold">No users found</p>
+              {search && <button onClick={() => setSearch('')} className="text-sm text-primary hover:underline mt-2">Clear search</button>}
+            </div>
+          ) : (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b bg-muted/30">
+                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">User</th>
+                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Role</th>
+                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground hidden sm:table-cell">Status</th>
+                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground hidden md:table-cell">Joined</th>
+                  <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {users.map((u) => {
+                  const initials = `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`.toUpperCase();
+                  const gradients: Record<string, string> = {
+                    admin: 'from-rose-500 to-red-600',
+                    counselor: 'from-sky-500 to-blue-600',
+                    student: 'from-violet-500 to-purple-600',
+                  };
+                  const isSelf = currentUser?.id === u.id;
+                  return (
+                    <tr key={u.id} className={cn('hover:bg-secondary/20 transition-colors', !u.isActive && 'opacity-60')}>
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className={cn('w-9 h-9 rounded-full bg-gradient-to-br flex items-center justify-center text-[10px] font-bold text-white shrink-0', gradients[u.role] ?? gradients.student)}>
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-sm truncate">{u.firstName} {u.lastName} {isSelf && <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full ml-1">You</span>}</p>
+                            <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <RoleBadge role={u.role} />
+                      </td>
+                      <td className="px-5 py-4 hidden sm:table-cell">
+                        <div className="flex items-center gap-2">
+                          <div className="shrink-0" title={u.isEmailVerified ? 'Email verified' : 'Email not verified'}>
+                            {u.isEmailVerified
+                              ? <IconCheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                              : <IconXCircle     className="w-3.5 h-3.5 text-muted-foreground/50" />
+                            }
+                          </div>
+                          {u.isActive
+                            ? <span className="text-[10px] font-medium text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full uppercase tracking-wider">Active</span>
+                            : <span className="text-[10px] font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full uppercase tracking-wider">Suspended</span>
+                          }
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-xs text-muted-foreground hidden md:table-cell">
+                        {formatDate(u.createdAt)}
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => setEditing(u)} title="Edit" className="p-2 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors">
+                            <IconEdit className="w-4 h-4" />
+                          </button>
+                          <button onClick={() => setResetting(u)} title="Reset password" className="p-2 rounded-lg text-muted-foreground hover:text-amber-600 hover:bg-amber-50 transition-colors">
+                            <IconRefresh className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => toggleMutation.mutate(u.id)}
+                            disabled={toggleMutation.isPending || isSelf}
+                            title={isSelf ? 'Cannot suspend your own account' : (u.isActive ? 'Suspend account' : 'Activate account')}
+                            className={cn('p-2 rounded-lg transition-colors',
+                              isSelf ? 'opacity-30 cursor-not-allowed' :
+                              u.isActive
+                                ? 'text-muted-foreground hover:text-orange-600 hover:bg-orange-50'
+                                : 'text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50')}
+                          >
+                            {u.isActive ? <IconClose className="w-4 h-4" /> : <IconCheckCircle className="w-4 h-4" />}
+                          </button>
+                          <button
+                            onClick={() => setDeleting(u)}
+                            disabled={isSelf}
+                            title={isSelf ? 'Cannot delete your own account' : 'Delete account'}
+                            className={cn('p-2 rounded-lg transition-colors',
+                              isSelf ? 'opacity-30 cursor-not-allowed' : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10')}
+                          >
+                            <IconTrash className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
 
       {/* Pagination */}

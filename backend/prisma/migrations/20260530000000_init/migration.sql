@@ -28,6 +28,12 @@ CREATE TYPE "SalaryPeriod" AS ENUM ('hourly', 'monthly', 'annual');
 -- CreateEnum
 CREATE TYPE "ResultStatus" AS ENUM ('in_progress', 'completed', 'abandoned');
 
+-- CreateEnum
+CREATE TYPE "ReviewStatus" AS ENUM ('pending', 'approved', 'modified', 'expanded');
+
+-- CreateEnum
+CREATE TYPE "PlanStatus" AS ENUM ('draft', 'active', 'completed');
+
 -- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
@@ -79,6 +85,8 @@ CREATE TABLE "StudentProfile" (
     "preferredCareerFields" TEXT[],
     "overallGPA" DOUBLE PRECISION,
     "profileCompleteness" INTEGER NOT NULL DEFAULT 0,
+    "onboardingCompleted" BOOLEAN NOT NULL DEFAULT false,
+    "onboardingCompletedAt" TIMESTAMP(3),
     "counselorId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -300,6 +308,36 @@ CREATE TABLE "CategoryScore" (
 );
 
 -- CreateTable
+CREATE TABLE "CounselorAdvice" (
+    "id" TEXT NOT NULL,
+    "counselorId" TEXT NOT NULL,
+    "studentId" TEXT,
+    "title" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "category" TEXT NOT NULL DEFAULT 'general',
+    "isPublic" BOOLEAN NOT NULL DEFAULT true,
+    "contactEmail" TEXT,
+    "contactPhone" TEXT,
+    "contactOffice" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CounselorAdvice_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AdviceRating" (
+    "id" TEXT NOT NULL,
+    "adviceId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "rating" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "AdviceRating_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Recommendation" (
     "id" TEXT NOT NULL,
     "studentId" TEXT NOT NULL,
@@ -317,6 +355,58 @@ CREATE TABLE "Recommendation" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Recommendation_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "RecommendationSelection" (
+    "id" TEXT NOT NULL,
+    "recommendationId" TEXT NOT NULL,
+    "studentId" TEXT NOT NULL,
+    "selectedCareers" JSONB NOT NULL,
+    "note" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "RecommendationSelection_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CounselorReview" (
+    "id" TEXT NOT NULL,
+    "selectionId" TEXT NOT NULL,
+    "counselorId" TEXT NOT NULL,
+    "studentId" TEXT NOT NULL,
+    "status" "ReviewStatus" NOT NULL DEFAULT 'pending',
+    "feedback" TEXT NOT NULL,
+    "modifiedCareers" JSONB,
+    "expandedAdvice" TEXT,
+    "planOutline" TEXT,
+    "studentRating" INTEGER,
+    "studentFeedback" TEXT,
+    "ratedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CounselorReview_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "CareerPlan" (
+    "id" TEXT NOT NULL,
+    "studentId" TEXT NOT NULL,
+    "reviewId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "targetCareers" JSONB NOT NULL,
+    "shortTermGoals" TEXT[],
+    "longTermGoals" TEXT[],
+    "actionSteps" JSONB NOT NULL,
+    "resources" TEXT[],
+    "timeline" TEXT,
+    "status" "PlanStatus" NOT NULL DEFAULT 'active',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CareerPlan_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -368,7 +458,46 @@ CREATE INDEX "AssessmentResult_studentId_assessmentId_idx" ON "AssessmentResult"
 CREATE INDEX "AssessmentResult_studentId_status_idx" ON "AssessmentResult"("studentId", "status");
 
 -- CreateIndex
+CREATE INDEX "CounselorAdvice_counselorId_idx" ON "CounselorAdvice"("counselorId");
+
+-- CreateIndex
+CREATE INDEX "CounselorAdvice_studentId_idx" ON "CounselorAdvice"("studentId");
+
+-- CreateIndex
+CREATE INDEX "CounselorAdvice_isPublic_idx" ON "CounselorAdvice"("isPublic");
+
+-- CreateIndex
+CREATE INDEX "AdviceRating_adviceId_idx" ON "AdviceRating"("adviceId");
+
+-- CreateIndex
+CREATE INDEX "AdviceRating_userId_idx" ON "AdviceRating"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AdviceRating_adviceId_userId_key" ON "AdviceRating"("adviceId", "userId");
+
+-- CreateIndex
 CREATE INDEX "Recommendation_studentId_isLatest_idx" ON "Recommendation"("studentId", "isLatest");
+
+-- CreateIndex
+CREATE INDEX "RecommendationSelection_studentId_idx" ON "RecommendationSelection"("studentId");
+
+-- CreateIndex
+CREATE INDEX "RecommendationSelection_recommendationId_idx" ON "RecommendationSelection"("recommendationId");
+
+-- CreateIndex
+CREATE INDEX "CounselorReview_counselorId_idx" ON "CounselorReview"("counselorId");
+
+-- CreateIndex
+CREATE INDEX "CounselorReview_studentId_idx" ON "CounselorReview"("studentId");
+
+-- CreateIndex
+CREATE INDEX "CounselorReview_status_idx" ON "CounselorReview"("status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CareerPlan_reviewId_key" ON "CareerPlan"("reviewId");
+
+-- CreateIndex
+CREATE INDEX "CareerPlan_studentId_idx" ON "CareerPlan"("studentId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "_RelatedCareers_AB_unique" ON "_RelatedCareers"("A", "B");
@@ -428,7 +557,40 @@ ALTER TABLE "Answer" ADD CONSTRAINT "Answer_questionId_fkey" FOREIGN KEY ("quest
 ALTER TABLE "CategoryScore" ADD CONSTRAINT "CategoryScore_resultId_fkey" FOREIGN KEY ("resultId") REFERENCES "AssessmentResult"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "CounselorAdvice" ADD CONSTRAINT "CounselorAdvice_counselorId_fkey" FOREIGN KEY ("counselorId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CounselorAdvice" ADD CONSTRAINT "CounselorAdvice_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AdviceRating" ADD CONSTRAINT "AdviceRating_adviceId_fkey" FOREIGN KEY ("adviceId") REFERENCES "CounselorAdvice"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AdviceRating" ADD CONSTRAINT "AdviceRating_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Recommendation" ADD CONSTRAINT "Recommendation_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "RecommendationSelection" ADD CONSTRAINT "RecommendationSelection_recommendationId_fkey" FOREIGN KEY ("recommendationId") REFERENCES "Recommendation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "RecommendationSelection" ADD CONSTRAINT "RecommendationSelection_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CounselorReview" ADD CONSTRAINT "CounselorReview_selectionId_fkey" FOREIGN KEY ("selectionId") REFERENCES "RecommendationSelection"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CounselorReview" ADD CONSTRAINT "CounselorReview_counselorId_fkey" FOREIGN KEY ("counselorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CounselorReview" ADD CONSTRAINT "CounselorReview_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CareerPlan" ADD CONSTRAINT "CareerPlan_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CareerPlan" ADD CONSTRAINT "CareerPlan_reviewId_fkey" FOREIGN KEY ("reviewId") REFERENCES "CounselorReview"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "_RelatedCareers" ADD CONSTRAINT "_RelatedCareers_A_fkey" FOREIGN KEY ("A") REFERENCES "Career"("id") ON DELETE CASCADE ON UPDATE CASCADE;

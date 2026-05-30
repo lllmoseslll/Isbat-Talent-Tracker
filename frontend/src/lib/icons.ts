@@ -1,10 +1,6 @@
 /**
- * Central icon registry.
- * All icons come from react-icons/ri (Remix Icons) — a single,
- * consistent set used throughout the app.
- *
- * Import from here instead of from react-icons directly so that
- * the entire icon set can be swapped in one place.
+ * Central icon registry — Isbat Talent Tracker.
+ * All icons from react-icons/ri (Remix Icons). No AI-specific imagery.
  */
 
 export {
@@ -47,10 +43,10 @@ export {
   RiShieldLine          as IconShield,
   RiLogoutBoxLine       as IconLogout,
 
-  // Brand / app
-  RiBrainLine           as IconBrain,
-  RiMagicLine           as IconSparkles,
-  RiFlashlightLine      as IconZap,
+  // Brand / app (Isbat Talent Tracker)
+  RiTrophyLine          as IconBrain,     // Trophy — talent achievement (replaces AI-like seedling)
+  RiStarLine            as IconSparkles,  // Star — highlight/featured
+  RiLightbulbLine       as IconZap,       // Lightbulb — insight/assessment (replaces speed/AI zap)
   RiStarLine            as IconStar,
   RiStarFill            as IconStarFilled,
   RiAwardLine           as IconAward,
@@ -65,9 +61,9 @@ export {
   RiBarChartLine        as IconBarChart,
   RiLineChartLine       as IconLineChart,
   RiPieChartLine        as IconPieChart,
-  RiStockLine           as IconTrendingUp,    // RiTrendingUpLine doesn't exist in this version
-  RiIncreaseDecreaseLine as IconTrendingDown, // closest equivalent
-  RiCrosshair2Line      as IconTarget,        // RiTargetLine doesn't exist in this version
+  RiStockLine           as IconTrendingUp,
+  RiIncreaseDecreaseLine as IconTrendingDown,
+  RiCrosshair2Line      as IconTarget,
   RiCompassLine         as IconCompass,
   RiRoadMapLine         as IconRoadmap,
   RiLightbulbLine       as IconLightbulb,
@@ -99,5 +95,8 @@ export {
   // Finance
   RiMoneyDollarCircleLine as IconDollar,
   RiCoinLine              as IconCoin,
+
+  // Misc
+  RiPriceTagLine          as IconTag,
 
 } from 'react-icons/ri';

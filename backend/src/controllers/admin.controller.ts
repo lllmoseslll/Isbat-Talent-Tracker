@@ -137,7 +137,7 @@ export async function toggleStatus(req: AuthRequest, res: Response): Promise<voi
 }
 
 // GET /admin/counselors — for dropdowns
-export async function getCounselors(req: AuthRequest, res: Response): Promise<void> {
+export async function getCounselors(_req: AuthRequest, res: Response): Promise<void> {
   const counselors = await prisma.user.findMany({
     where:   { role: 'counselor', isActive: true },
     select:  { id: true, firstName: true, lastName: true, email: true },

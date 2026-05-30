@@ -5,8 +5,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import Link from 'next/link';
-import { IconBrain, IconLoader, IconEye, IconEyeOff, IconMail } from '../../../lib/icons';
+import {
+  IconBrain, IconLoader, IconEye, IconEyeOff, IconMail,
+  IconCheckCircle, IconArrowRight, IconUsers, IconCompass, IconAward,
+} from '../../../lib/icons';
 import { useLogin } from '../../../hooks/useAuth';
+import { ThemeToggle } from '../../../components/ui/ThemeToggle';
+
+const AUTH_IMAGE = 'https://images.pexels.com/photos/34787372/pexels-photo-34787372.jpeg?auto=compress&cs=tinysrgb&w=1200&h=1800&dpr=1';
 
 const loginSchema = z.object({
   email:    z.string().email('Please enter a valid email address'),
@@ -14,6 +20,12 @@ const loginSchema = z.object({
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
+
+const highlights = [
+  { icon: IconCompass,  text: 'Personalised AI career analysis' },
+  { icon: IconUsers,    text: 'Expert counselor review & feedback' },
+  { icon: IconAward,    text: 'Structured career plan with action steps' },
+];
 
 export default function LoginPage() {
   const login = useLogin();
@@ -26,67 +38,114 @@ export default function LoginPage() {
   const onSubmit = (data: LoginFormData) => login.mutate(data);
 
   return (
-    <div className="min-h-screen flex overflow-hidden">
-      {/* Left decorative panel */}
-      <div className="hidden lg:flex w-1/2 bg-gradient-to-br from-primary via-violet-600 to-purple-700 relative overflow-hidden items-end p-12">
-        <div className="absolute inset-0 bg-gradient-to-tr from-white/5 via-transparent to-white/10" />
-        <div className="orb orb-gold w-96 h-96 -top-20 -right-20 opacity-30" />
-        <div className="orb orb-rose w-72 h-72 bottom-0 left-0 opacity-20" />
+    <div className="h-screen overflow-hidden flex bg-background">
 
-        <div className="relative z-10 text-white max-w-sm">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-              <IconBrain className="w-6 h-6 text-white" />
+      {/* ── Left hero panel (70%) ─────────────────────────────────────────── */}
+      <div className="hidden lg:flex w-[70%] relative overflow-hidden flex-col">
+        {/* Actual photo background */}
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: `url('${AUTH_IMAGE}')` }}
+        />
+        {/* Dark gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/40 to-transparent" />
+
+        {/* Content */}
+        <div className="relative z-10 flex flex-col h-full p-14">
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-3 group w-fit">
+            <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center backdrop-blur-sm">
+              <IconBrain className="w-5 h-5 text-white" />
             </div>
-            <span className="font-display font-bold text-xl">TalentTracker</span>
+            <div className="flex flex-col leading-none">
+              <span className="font-display font-black text-white text-lg">Isbat</span>
+              <span className="text-[9px] uppercase tracking-[0.25em] text-white/55 font-semibold mt-0.5">Talent Tracker</span>
+            </div>
+          </Link>
+
+          {/* Main message */}
+          <div className="flex-1 flex flex-col justify-center max-w-[500px] mt-12">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/20 px-3 py-1.5 text-xs font-semibold text-primary mb-8 w-fit backdrop-blur-sm">
+              <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              10,000+ students guided
+            </div>
+
+            <h2 className="font-display text-5xl xl:text-6xl font-bold text-white leading-[1.1] mb-6">
+              Your career<br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">journey</span><br />
+              starts here.
+            </h2>
+
+            <p className="text-white/60 text-lg leading-relaxed mb-10 max-w-sm">
+              AI-powered career matching meets expert human guidance — tailored to your unique talents and goals.
+            </p>
+
+            <div className="space-y-4">
+              {highlights.map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 text-primary" />
+                  </div>
+                  <span className="text-white/65 text-sm font-medium">{text}</span>
+                </div>
+              ))}
+            </div>
           </div>
-          <h2 className="font-display text-4xl font-bold mb-4 leading-tight">
-            Your career journey continues here.
-          </h2>
-          <p className="text-white/70 text-lg leading-relaxed mb-8">
-            Sign in to access your personalised recommendations, assessment results, and career plan.
-          </p>
-          <div className="flex flex-col gap-3">
-            {[
-              'AI-ranked career matches based on your profile',
-              'Expert counselor review and feedback',
-              'Personalised step-by-step career plan',
-            ].map((text) => (
-              <div key={text} className="flex items-start gap-2 text-white/80 text-sm">
-                <div className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
-                {text}
+
+          {/* Testimonial card */}
+          <div className="bg-white/[0.07] backdrop-blur-md border border-white/10 rounded-2xl p-5 max-w-[380px]">
+            <div className="flex gap-0.5 mb-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="w-3.5 h-3.5 rounded-sm bg-accent/80" />
+              ))}
+            </div>
+            <p className="text-white/75 text-sm leading-relaxed mb-3">
+              "Isbat Talent Tracker helped me discover my passion for UX design. The counselor feedback was exactly what I needed to choose the right path."
+            </p>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-xs font-bold text-white shrink-0">
+                AM
               </div>
-            ))}
+              <div>
+                <p className="text-white/70 text-xs font-semibold">Amara M.</p>
+                <p className="text-white/35 text-xs">Design Student, Class of 2025</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Right: form panel */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-background">
-        <div className="w-full max-w-md">
+      {/* ── Right form panel (30%) ────────────────────────────────────────── */}
+      <div className="flex-1 lg:w-[30%] flex flex-col justify-center p-8 lg:p-10 bg-background relative overflow-y-auto">
+        <ThemeToggle className="absolute top-6 right-6" />
+
+        <div className="w-full max-w-[300px] lg:max-w-none mx-auto lg:mx-0">
           {/* Mobile logo */}
           <Link href="/" className="flex items-center gap-2.5 mb-8 lg:hidden">
             <div className="w-9 h-9 rounded-xl bg-gradient-artistic flex items-center justify-center">
               <IconBrain className="w-5 h-5 text-white" />
             </div>
-            <span className="font-display font-bold text-xl">TalentTracker</span>
+            <span className="font-display font-bold text-lg">Isbat Talent Tracker</span>
           </Link>
 
-          <div className="mb-8">
-            <h1 className="font-display text-3xl font-bold mb-2">Welcome back</h1>
-            <p className="text-muted-foreground">Sign in to continue your career journey</p>
+          <div className="mb-7">
+            <h1 className="font-display text-2xl font-bold mb-1.5">Welcome back</h1>
+            <p className="text-muted-foreground text-sm">Sign in to continue your journey</p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="text-sm font-semibold mb-1.5 block">Email address</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 block">
+                Email address
+              </label>
               <div className="relative">
                 <IconMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   {...register('email')}
                   type="email"
                   placeholder="you@example.com"
-                  className="input-artistic pl-10"
+                  className="input-artistic pl-10 text-sm"
                   autoComplete="email"
                 />
               </div>
@@ -94,10 +153,10 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-sm font-semibold">Password</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Password</label>
                 <Link href="/auth/forgot-password" className="text-xs text-primary hover:underline font-medium">
-                  Forgot password?
+                  Forgot?
                 </Link>
               </div>
               <div className="relative">
@@ -105,7 +164,7 @@ export default function LoginPage() {
                   {...register('password')}
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className="input-artistic pr-10"
+                  className="input-artistic pr-10 text-sm"
                   autoComplete="current-password"
                 />
                 <button
@@ -121,7 +180,7 @@ export default function LoginPage() {
             </div>
 
             {login.error && (
-              <div className="rounded-xl border border-destructive/30 bg-destructive/8 text-destructive px-4 py-3 text-sm">
+              <div className="rounded-xl border border-destructive/30 bg-destructive/8 text-destructive px-3.5 py-2.5 text-xs">
                 {(login.error as { response?: { data?: { message: string } } })?.response?.data?.message ?? 'Login failed. Please check your credentials.'}
               </div>
             )}
@@ -129,29 +188,30 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={login.isPending}
-              className="btn-primary w-full py-3 text-base glow"
+              className="btn-primary w-full py-3 text-sm mt-1"
             >
-              {login.isPending
-                ? <><IconLoader className="w-4 h-4 animate-spin" /> Signing in…</>
-                : 'Sign In'}
+              {login.isPending ? (
+                <><IconLoader className="w-4 h-4 animate-spin" /> Signing in…</>
+              ) : (
+                <>Sign In <IconArrowRight className="w-4 h-4" /></>
+              )}
             </button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground mt-8">
+          <p className="text-center text-xs text-muted-foreground mt-6">
             {"Don't have an account? "}
             <Link href="/auth/register" className="text-primary font-semibold hover:underline">
               Create one free
             </Link>
           </p>
 
-          {/* Dev quick-login shortcuts */}
-          <div className="mt-6 pt-5 border-t">
+          <div className="mt-5 pt-5 border-t border-border/60">
             <p className="text-xs text-muted-foreground text-center mb-3">Quick login (demo accounts)</p>
             <div className="grid grid-cols-3 gap-2">
               {[
                 { label: 'Admin',     email: 'admin@talenttracker.com',     password: 'Admin@1234',    color: 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-700' },
                 { label: 'Counselor', email: 'counselor@talenttracker.com', password: 'Counsel@1234', color: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700' },
-                { label: 'Student',   email: 'student@talenttracker.com',   password: 'Student@1234', color: 'bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700' },
+                { label: 'Student',   email: 'student@talenttracker.com',   password: 'Student@1234', color: 'bg-primary/5 text-primary border-primary/25' },
               ].map(({ label, email, password, color }) => (
                 <button
                   key={label}
