@@ -1,0 +1,504 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  student
+  counselor
+  admin
+}
+
+enum Gender {
+  male
+  female
+  non_binary
+  prefer_not_to_say
+}
+
+enum ProficiencyLevel {
+  beginner
+  intermediate
+  advanced
+  expert
+}
+
+enum ActivityCategory {
+  sports
+  arts
+  leadership
+  community
+  academic
+  other
+}
+
+enum AssessmentType {
+  personality
+  aptitude
+  skill
+  interest
+}
+
+enum QuestionType {
+  multiple_choice
+  scale
+  true_false
+  ranking
+}
+
+enum JobOutlook {
+  declining
+  stable
+  growing
+  high_demand
+}
+
+enum EducationLevel {
+  high_school
+  associate
+  bachelor
+  master
+  doctoral
+  professional
+}
+
+enum SalaryPeriod {
+  hourly
+  monthly
+  annual
+}
+
+enum ResultStatus {
+  in_progress
+  completed
+  abandoned
+}
+
+enum ReviewStatus {
+  pending
+  approved
+  modified
+  expanded
+}
+
+enum PlanStatus {
+  draft
+  active
+  completed
+}
+
+model User {
+  id                       String    @id @default(cuid())
+  firstName                String
+  lastName                 String
+  email                    String    @unique
+  password                 String
+  role                     UserRole  @default(student)
+  phone                    String?
+  isEmailVerified          Boolean   @default(false)
+  isActive                 Boolean   @default(true)
+  emailVerificationToken   String?
+  emailVerificationExpires DateTime?
+  passwordResetToken       String?
+  passwordResetExpires     DateTime?
+  lastLogin                DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  studentProfile     StudentProfile?
+  assessmentResults  AssessmentResult[]
+  recommendations    Recommendation[]
+  createdAssessments Assessment[]       @relation("AssessmentCreator")
+  refreshTokens      RefreshToken[]
+  counselorStudents  StudentProfile[]   @relation("CounselorStudents")
+  postedAdvices      CounselorAdvice[]  @relation("CounselorAdvices")
+  receivedAdvices    CounselorAdvice[]  @relation("StudentAdvices")
+  selections         RecommendationSelection[]
+  counselorReviews   CounselorReview[]  @relation("CounselorReviews")
+  studentReviews     CounselorReview[]  @relation("StudentReviews")
+  careerPlans        CareerPlan[]
+  adviceRatings      AdviceRating[]
+
+  @@index([email])
+  @@index([role, isActive])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model StudentProfile {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentId             String?
+  institution           String?
+  department            String?
+  gradeLevel            String?
+  enrollmentYear        Int?
+  graduationYear        Int?
+  dateOfBirth           DateTime?
+  gender                Gender?
+  nationality           String?
+  bio                   String?
+  interests             String[]
+  careerGoals           String[]
+  preferredCareerFields String[]
+  overallGPA            Float?
+  profileCompleteness   Int       @default(0)
+  onboardingCompleted   Boolean   @default(false)
+  onboardingCompletedAt DateTime?
+  counselorId           String?
+  counselor             User?     @relation("CounselorStudents", fields: [counselorId], references: [id])
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  academicRecords AcademicRecord[]
+  skills          Skill[]
+  talents         Talent[]
+  certifications  Certification[]
+  activities      Activity[]
+
+  @@index([userId])
+  @@index([counselorId])
+}
+
+model AcademicRecord {
+  id        String         @id @default(cuid())
+  profileId String
+  profile   StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  subject   String
+  grade     String
+  score     Float?
+  year      Int
+  term      String
+  createdAt DateTime       @default(now())
+}
+
+model Skill {
+  id                String           @id @default(cuid())
+  profileId         String
+  profile           StudentProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name              String
+  category          String
+  proficiencyLevel  ProficiencyLevel @default(beginner)
+  yearsOfExperience Float?
+  endorsements      Int              @default(0)
+  createdAt         DateTime         @default(now())
+}
+
+model Talent {
+  id           String         @id @default(cuid())
+  profileId    String
+  profile      StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name         String
+  category     String
+  description  String?
+  recognizedAt DateTime?
+  evidence     String?
+  createdAt    DateTime       @default(now())
+}
+
+model Certification {
+  id            String         @id @default(cuid())
+  profileId     String
+  profile       StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title         String
+  issuer        String
+  issueDate     DateTime
+  expiryDate    DateTime?
+  credentialId  String?
+  credentialUrl String?
+  createdAt     DateTime       @default(now())
+}
+
+model Activity {
+  id           String           @id @default(cuid())
+  profileId    String
+  profile      StudentProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title        String
+  category     ActivityCategory
+  role         String?
+  startDate    DateTime
+  endDate      DateTime?
+  isOngoing    Boolean          @default(false)
+  description  String?
+  achievements String[]
+  createdAt    DateTime         @default(now())
+}
+
+model Career {
+  id                     String         @id @default(cuid())
+  title                  String
+  slug                   String         @unique
+  description            String
+  industry               String
+  subIndustry            String?
+  salaryMin              Float
+  salaryMax              Float
+  currency               String         @default("USD")
+  salaryPeriod           SalaryPeriod   @default(annual)
+  jobOutlook             JobOutlook     @default(stable)
+  educationLevel         EducationLevel
+  isActive               Boolean        @default(true)
+  viewCount              Int            @default(0)
+  tags                   String[]
+  requiredQualifications String[]
+  requiredSkills         String[]
+  preferredSkills        String[]
+  recommendedSubjects    String[]
+  workEnvironment        String[]
+  keyResponsibilities    String[]
+  personalityTraits      String[]
+  aptitudeAreas          String[]
+  certifications         String[]
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  pathways       CareerPathway[]
+  relatedCareers Career[]        @relation("RelatedCareers")
+  relatedTo      Career[]        @relation("RelatedCareers")
+
+  @@index([industry, isActive])
+}
+
+model CareerPathway {
+  id                String  @id @default(cuid())
+  careerId          String
+  career            Career  @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  title             String
+  yearsOfExperience String
+  description       String?
+}
+
+model Assessment {
+  id                String         @id @default(cuid())
+  title             String
+  slug              String         @unique
+  description       String
+  type              AssessmentType
+  instructions      String
+  timeLimit         Int?
+  passingScore      Float?
+  isActive          Boolean        @default(true)
+  version           Int            @default(1)
+  estimatedDuration Int            @default(15)
+  totalQuestions    Int            @default(0)
+  tags              String[]
+  createdById       String
+  createdBy         User           @relation("AssessmentCreator", fields: [createdById], references: [id])
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  questions Question[]
+  results   AssessmentResult[]
+
+  @@index([type, isActive])
+}
+
+model Question {
+  id           String       @id @default(cuid())
+  assessmentId String
+  assessment   Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  text         String
+  type         QuestionType
+  category     String?
+  weight       Float        @default(1)
+  order        Int
+  isRequired   Boolean      @default(true)
+  options      Option[]
+  answers      Answer[]
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  text       String
+  value      String
+  score      Float?
+  category   String?
+}
+
+model AssessmentResult {
+  id              String       @id @default(cuid())
+  studentId       String
+  student         User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assessmentId    String
+  assessment      Assessment   @relation(fields: [assessmentId], references: [id])
+  assessmentTitle String
+  assessmentType  String
+  totalScore      Float        @default(0)
+  maxScore        Float        @default(0)
+  percentage      Float        @default(0)
+  passed          Boolean?
+  startedAt       DateTime     @default(now())
+  completedAt     DateTime?
+  timeTaken       Int?
+  status          ResultStatus @default(in_progress)
+  interpretation  String?
+  recommendations String[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  answers        Answer[]
+  categoryScores CategoryScore[]
+
+  @@index([studentId, assessmentId])
+  @@index([studentId, status])
+}
+
+model Answer {
+  id             String           @id @default(cuid())
+  resultId       String
+  result         AssessmentResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  questionId     String
+  question       Question         @relation(fields: [questionId], references: [id])
+  questionText   String
+  selectedOption String
+  score          Float
+  category       String?
+}
+
+model CategoryScore {
+  id         String           @id @default(cuid())
+  resultId   String
+  result     AssessmentResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  category   String
+  score      Float
+  maxScore   Float
+  percentage Float
+}
+
+model CounselorAdvice {
+  id            String   @id @default(cuid())
+  counselorId   String
+  counselor     User     @relation("CounselorAdvices", fields: [counselorId], references: [id], onDelete: Cascade)
+  studentId     String?
+  student       User?    @relation("StudentAdvices", fields: [studentId], references: [id], onDelete: SetNull)
+  title         String
+  content       String
+  category      String   @default("general")
+  isPublic      Boolean  @default(true)
+  contactEmail  String?
+  contactPhone  String?
+  contactOffice String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ratings       AdviceRating[]
+
+  @@index([counselorId])
+  @@index([studentId])
+  @@index([isPublic])
+}
+
+model AdviceRating {
+  id        String          @id @default(cuid())
+  adviceId  String
+  advice    CounselorAdvice @relation(fields: [adviceId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([adviceId, userId])
+  @@index([adviceId])
+  @@index([userId])
+}
+
+model Recommendation {
+  id               String   @id @default(cuid())
+  studentId        String
+  student          User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  generatedAt      DateTime @default(now())
+  profileSnapshot  Json
+  careerMatches    Json
+  overallInsights  String[]
+  strengthAreas    String[]
+  developmentAreas String[]
+  isLatest         Boolean  @default(true)
+  version          Int      @default(1)
+  counselorNote    String?
+  counselorId      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  selections       RecommendationSelection[]
+
+  @@index([studentId, isLatest])
+}
+
+model RecommendationSelection {
+  id               String         @id @default(cuid())
+  recommendationId String
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          User           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  selectedCareers  Json
+  note             String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  reviews          CounselorReview[]
+
+  @@index([studentId])
+  @@index([recommendationId])
+}
+
+model CounselorReview {
+  id              String                  @id @default(cuid())
+  selectionId     String
+  selection       RecommendationSelection @relation(fields: [selectionId], references: [id], onDelete: Cascade)
+  counselorId     String
+  counselor       User                    @relation("CounselorReviews", fields: [counselorId], references: [id])
+  studentId       String
+  student         User                    @relation("StudentReviews", fields: [studentId], references: [id])
+  status          ReviewStatus            @default(pending)
+  feedback        String
+  modifiedCareers Json?
+  expandedAdvice  String?
+  planOutline     String?
+  studentRating   Int?
+  studentFeedback String?
+  ratedAt         DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  careerPlan      CareerPlan?
+
+  @@index([counselorId])
+  @@index([studentId])
+  @@index([status])
+}
+
+model CareerPlan {
+  id             String          @id @default(cuid())
+  studentId      String
+  student        User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reviewId       String          @unique
+  review         CounselorReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  title          String
+  targetCareers  Json
+  shortTermGoals String[]
+  longTermGoals  String[]
+  actionSteps    Json
+  resources      String[]
+  timeline       String?
+  status         PlanStatus      @default(active)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([studentId])
+}

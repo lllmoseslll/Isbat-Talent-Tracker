@@ -1,0 +1,226 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Artistic Design System ─────────────────────────────────────────────────
+   Palette concept: "Atelier" — warm ivory canvas in light mode,
+   deep midnight indigo in dark mode. Rich violet primary, golden amber
+   accent. Cards feel like parchment with subtle depth.
+   ──────────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  :root {
+    /* Canvas & ink */
+    --background:  38 25% 97%;      /* warm ivory  #F9F7F4 */
+    --foreground:  258 45% 12%;     /* deep indigo #1A1533 */
+
+    /* Card surfaces */
+    --card:            0 0% 100%;
+    --card-foreground: 258 45% 12%;
+    --popover:         0 0% 100%;
+    --popover-foreground: 258 45% 12%;
+
+    /* Primary — rich violet */
+    --primary:           262 80% 56%;  /* #7B35E8 */
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary — soft lavender wash */
+    --secondary:           262 35% 93%;
+    --secondary-foreground: 262 45% 22%;
+
+    /* Muted surfaces */
+    --muted:           260 20% 94%;
+    --muted-foreground: 260 15% 50%;
+
+    /* Accent — warm amber/gold */
+    --accent:           38 95% 60%;  /* #F5A623 */
+    --accent-foreground: 258 45% 12%;
+
+    --destructive:           4 80% 58%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Borders — lavender tint */
+    --border: 262 28% 88%;
+    --input:  262 28% 88%;
+    --ring:   262 80% 56%;
+
+    --radius: 0.8rem;
+  }
+
+  .dark {
+    /* Midnight canvas */
+    --background:  255 42% 7%;       /* #0C0B1A */
+    --foreground:  258 25% 94%;      /* soft white */
+
+    --card:            255 38% 11%;  /* #161126 */
+    --card-foreground: 258 25% 94%;
+    --popover:         255 38% 11%;
+    --popover-foreground: 258 25% 94%;
+
+    /* Primary — luminous violet */
+    --primary:           263 70% 65%;  /* #9B59F5 */
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary — deep plum */
+    --secondary:           255 32% 18%;
+    --secondary-foreground: 258 25% 90%;
+
+    --muted:           255 30% 17%;
+    --muted-foreground: 258 15% 60%;
+
+    /* Accent — warm gold */
+    --accent:           38 88% 54%;
+    --accent-foreground: 255 42% 7%;
+
+    --destructive:           4 63% 40%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 255 28% 21%;
+    --input:  255 28% 21%;
+    --ring:   263 70% 65%;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+  }
+
+  /* Artistic heading style */
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
+}
+
+/* ── Artistic utility classes ───────────────────────────────────────────── */
+
+@layer components {
+  /* Gradient text — the signature look */
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary via-violet-400 to-amber-400 bg-clip-text text-transparent;
+  }
+
+  /* Glassmorphism card */
+  .glass {
+    @apply bg-white/70 dark:bg-white/[0.04] backdrop-blur-xl
+           border border-white/60 dark:border-white/10
+           shadow-xl shadow-violet-500/5;
+  }
+
+  /* Frosted panel (slightly more opaque) */
+  .frosted {
+    @apply bg-white/90 dark:bg-card/80 backdrop-blur-lg
+           border border-border/60;
+  }
+
+  /* Glow on primary elements */
+  .glow {
+    box-shadow: 0 0 28px hsl(var(--primary) / 0.28),
+                0 0 60px hsl(var(--primary) / 0.10);
+  }
+
+  .glow-gold {
+    box-shadow: 0 0 28px hsl(var(--accent) / 0.35),
+                0 0 60px hsl(var(--accent) / 0.12);
+  }
+
+  /* Gradient border trick */
+  .border-gradient {
+    position: relative;
+    background: hsl(var(--card));
+    border-radius: var(--radius);
+  }
+  .border-gradient::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: calc(var(--radius) + 1px);
+    background: linear-gradient(135deg,
+      hsl(var(--primary) / 0.5),
+      hsl(var(--accent) / 0.4),
+      hsl(var(--primary) / 0.2));
+    z-index: -1;
+  }
+
+  /* Artistic input style */
+  .input-artistic {
+    @apply w-full rounded-xl border bg-background/60 px-4 py-3 text-sm
+           outline-none transition-all placeholder:text-muted-foreground/60
+           focus:ring-2 focus:ring-primary/40 focus:border-primary/60
+           focus:bg-background;
+  }
+
+  /* Button variants */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           bg-primary text-primary-foreground font-semibold px-6 py-3
+           transition-all duration-200 shadow-md shadow-primary/25
+           hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30
+           hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50
+           disabled:cursor-not-allowed disabled:hover:translate-y-0;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           border border-border/70 font-semibold px-6 py-3
+           transition-all duration-200
+           hover:bg-secondary hover:border-primary/30
+           hover:-translate-y-0.5 active:translate-y-0;
+  }
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────── */
+
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-primary/30 rounded-full;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary/50;
+  }
+}
+
+/* ── Grain texture overlay ──────────────────────────────────────────────── */
+
+/* Usage: add class "grain" to any element for a subtle canvas texture */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* ── Animated gradient orb backgrounds ─────────────────────────────────── */
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.orb-violet {
+  background: radial-gradient(circle, hsl(var(--primary) / 0.35), transparent 70%);
+}
+
+.orb-gold {
+  background: radial-gradient(circle, hsl(var(--accent) / 0.25), transparent 70%);
+}
+
+.orb-rose {
+  background: radial-gradient(circle, hsl(320 70% 65% / 0.2), transparent 70%);
+}
