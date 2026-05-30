@@ -13,6 +13,7 @@ import { cn } from '../../../lib/utils';
 import {
   RadialBarChart, RadialBar, ResponsiveContainer, Tooltip, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Cell,
 } from 'recharts';
 import Link from 'next/link';
 
@@ -122,7 +123,7 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const { overview, counselors, recentStudents } = stats;
+  const { overview, counselors, recentStudents, topStudentCareers, topCounselorSuggestions } = stats;
 
   // Charts data
   const funnelData = [
@@ -359,77 +360,150 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Tables Section */}
+      {/* Career charts */}
       <div className="grid lg:grid-cols-2 gap-6">
-        {/* Counselor table */}
-        <div className="rounded-[2.5rem] border bg-card overflow-hidden shadow-sm">
-          <div className="px-8 py-6 border-b flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <IconUsers className="w-5 h-5 text-primary" />
-              <p className="font-black text-sm uppercase tracking-widest">Counselor Network</p>
+
+        {/* Student Pulse — top career choices */}
+        <div className="rounded-2xl border bg-card p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <IconBriefcase className="w-4 h-4 text-violet-500" />
+            <p className="text-sm font-semibold">Student Pulse</p>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">Most-selected career paths across all students</p>
+          {topStudentCareers.length > 0 ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart
+                data={topStudentCareers}
+                layout="vertical"
+                margin={{ top: 0, right: 24, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} className="opacity-20" />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={110}
+                  tick={{ fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: string) => v.length > 16 ? v.slice(0, 15) + '…' : v}
+                />
+                <Tooltip
+                  contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                  formatter={(v: number) => [v, 'Students selected']}
+                />
+                <Bar dataKey="count" name="count" radius={[0, 6, 6, 0]} maxBarSize={18}>
+                  {topStudentCareers.map((_, idx) => (
+                    <Cell
+                      key={idx}
+                      fill={[
+                        '#7c3aed','#6366f1','#0ea5e9','#10b981',
+                        '#f59e0b','#ef4444','#ec4899','#14b8a6',
+                      ][idx % 8]}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex items-center justify-center h-[280px] text-muted-foreground text-sm">
+              No selection data yet
             </div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{counselors.length} Total</span>
-          </div>
-          <div className="divide-y border-border/60">
-            {counselors.map((c, i) => (
-              <div key={c.id} className="flex items-center gap-4 px-8 py-5 hover:bg-secondary/20 transition-all group">
-                <div className="w-10 h-10 rounded-2xl bg-secondary flex items-center justify-center text-xs font-black text-muted-foreground shrink-0 group-hover:scale-110 transition-transform">
-                  {c.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-black text-sm truncate">{c.name}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground truncate">{c.email}</p>
-                </div>
-                <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <p className="font-black text-sm">{c.totalReviews}</p>
-                    <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Reviews</p>
-                  </div>
-                  <div className="w-12 h-1 bg-secondary rounded-full overflow-hidden">
-                    <div className="h-full bg-primary" style={{ width: `${(c.totalReviews / (overview.totalReviews || 1)) * 100}%` }} />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          )}
         </div>
 
-        {/* Recent students */}
-        <div className="rounded-[2.5rem] border bg-card overflow-hidden shadow-sm">
-          <div className="px-8 py-6 border-b flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <IconUser className="w-5 h-5 text-violet-500" />
-              <p className="font-black text-sm uppercase tracking-widest">Student Pulse</p>
+        {/* Counselor Network — most endorsed careers */}
+        <div className="rounded-2xl border bg-card p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <IconUsers className="w-4 h-4 text-primary" />
+            <p className="text-sm font-semibold">Counselor Network</p>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">Most frequently endorsed career paths by counselors</p>
+          {topCounselorSuggestions.length > 0 ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart
+                data={topCounselorSuggestions}
+                layout="vertical"
+                margin={{ top: 0, right: 24, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} className="opacity-20" />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={110}
+                  tick={{ fontSize: 10 }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: string) => v.length > 16 ? v.slice(0, 15) + '…' : v}
+                />
+                <Tooltip
+                  contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                  formatter={(v: number) => [v, 'Times endorsed']}
+                />
+                <Bar dataKey="count" name="count" radius={[0, 6, 6, 0]} maxBarSize={18}>
+                  {topCounselorSuggestions.map((_, idx) => (
+                    <Cell
+                      key={idx}
+                      fill={[
+                        '#158E65','#29C28B','#0ea5e9','#6366f1',
+                        '#f59e0b','#ef4444','#ec4899','#7c3aed',
+                      ][idx % 8]}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex items-center justify-center h-[280px] text-muted-foreground text-sm">
+              No review data yet
             </div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">New Arrivals</span>
+          )}
+        </div>
+      </div>
+
+      {/* Recent students compact table */}
+      <div className="rounded-2xl border bg-card overflow-hidden">
+        <div className="px-6 py-4 border-b flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <IconUser className="w-4 h-4 text-violet-500" />
+            <p className="font-semibold text-sm">Recent Students</p>
           </div>
-          <div className="divide-y border-border/60">
-            {recentStudents.map((s) => (
-              <div key={s.id} className="flex items-center gap-4 px-8 py-5 hover:bg-secondary/20 transition-all group">
-                <div className="w-10 h-10 rounded-2xl bg-violet-100 dark:bg-violet-900/20 flex items-center justify-center text-xs font-black text-violet-600 shrink-0 group-hover:scale-110 transition-transform">
-                  {s.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-black text-sm truncate">{s.name}</p>
-                  <p className="text-[10px] font-bold text-muted-foreground truncate">{s.email}</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="font-black text-sm">{s.profileCompleteness}%</p>
-                    <p className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">Profile</p>
-                  </div>
-                  <span className={cn(
-                    'px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest',
-                    s.onboardingCompleted
-                      ? 'bg-primary/10 text-primary'
-                      : 'bg-amber-100 text-amber-700',
-                  )}>
-                    {s.onboardingCompleted ? 'Ready' : 'Pending'}
-                  </span>
-                </div>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Latest {recentStudents.length}</span>
+        </div>
+        <div className="divide-y divide-border/40 max-h-64 overflow-y-auto scrollbar-thin">
+          {recentStudents.map((s) => (
+            <div key={s.id} className="flex items-center gap-3 px-6 py-3 hover:bg-secondary/20 transition-all">
+              <div className="w-8 h-8 rounded-xl bg-violet-100 dark:bg-violet-900/20 flex items-center justify-center text-[10px] font-black text-violet-600 shrink-0">
+                {s.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
               </div>
-            ))}
-          </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-xs truncate">{s.name}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{s.email}</p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="text-xs font-bold">{s.profileCompleteness}%</span>
+                <span className={cn(
+                  'px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider',
+                  s.onboardingCompleted ? 'bg-primary/10 text-primary' : 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
+                )}>
+                  {s.onboardingCompleted ? 'Active' : 'Pending'}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

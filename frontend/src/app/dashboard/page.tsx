@@ -11,7 +11,7 @@ import {
   IconCheckCircle, IconClock, IconArrowRight, IconSparkles,
   IconUsers, IconMessage, IconShield, IconBriefcase, IconLoader, IconCompass,
 } from '../../lib/icons';
-import { ApiResponse, Recommendation, SelectionWithStudent } from '../../types';
+import { ApiResponse, Recommendation, SelectionWithStudent, CareerPlan } from '../../types';
 import { cn } from '../../lib/utils';
 
 // ── Workflow stages ──────────────────────────────────────────────────────────
@@ -73,12 +73,14 @@ function WorkflowProgress({ stage }: { stage: number }) {
 
 function StudentDashboard() {
   const { user } = useAuthStore();
+
   const { data: recommendations } = useQuery({
     queryKey: ['recommendations', 'latest'],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Recommendation[]>>('/recommendations');
       return res.data.data;
     },
+    refetchInterval: 30_000,
   });
 
   const { data: profile } = useQuery({
@@ -87,10 +89,50 @@ function StudentDashboard() {
       const res = await apiClient.get<ApiResponse<{ profileCompleteness: number; onboardingCompleted: boolean }>>('/students/me');
       return res.data.data;
     },
+    refetchInterval: 30_000,
+  });
+
+  const { data: assessmentResults } = useQuery({
+    queryKey: ['myAssessmentResults'],
+    queryFn: async () => {
+      const res = await apiClient.get<ApiResponse<{ status: string }[]>>('/assessments/results/me');
+      return res.data.data;
+    },
+    refetchInterval: 30_000,
   });
 
   const latestRec = recommendations?.[0];
-  const stage = user?.studentProfile ? (latestRec ? (latestRec.overallInsights.length > 0 ? 3 : 2) : 1) : 0;
+
+  const { data: mySelection } = useQuery({
+    queryKey: ['mySelection', latestRec?.id],
+    queryFn: async () => {
+      const res = await apiClient.get<ApiResponse<{ id: string } | null>>(
+        `/workflow/recommendations/${latestRec!.id}/selections/me`
+      );
+      return res.data.data;
+    },
+    enabled: !!latestRec?.id,
+    refetchInterval: 30_000,
+  });
+
+  const { data: careerPlan } = useQuery({
+    queryKey: ['careerPlan'],
+    queryFn: async () => {
+      const res = await apiClient.get<ApiResponse<CareerPlan | null>>('/workflow/plans/me');
+      return res.data.data;
+    },
+    refetchInterval: 30_000,
+  });
+
+  // ── Derive journey stage from real data ──────────────────────────────────
+  const completedAssessments = assessmentResults?.filter((r) => r.status === 'completed').length ?? 0;
+
+  let stage = 0;
+  if (profile?.onboardingCompleted)        stage = 1;
+  if (stage >= 1 && completedAssessments >= 3) stage = 2;
+  if (stage >= 2 && latestRec)             stage = 3;
+  if (stage >= 3 && mySelection)           stage = 4;
+  if (stage >= 4 && careerPlan)            stage = 5;
 
   return (
     <div className="space-y-10 max-w-6xl animate-fade-in">

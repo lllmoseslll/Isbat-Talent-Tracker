@@ -390,6 +390,49 @@ export async function getAdminStats(_req: AuthRequest, res: Response): Promise<v
     };
   });
 
+  // ── Career popularity: most-selected careers by students ─────────────────
+  const allSelections = await prisma.recommendationSelection.findMany({
+    select: { selectedCareers: true },
+  });
+  const studentCareerFreq: Record<string, number> = {};
+  for (const sel of allSelections) {
+    const careers = Array.isArray(sel.selectedCareers)
+      ? (sel.selectedCareers as Array<{ careerTitle?: string }>)
+      : [];
+    for (const c of careers) {
+      if (c.careerTitle) {
+        studentCareerFreq[c.careerTitle] = (studentCareerFreq[c.careerTitle] ?? 0) + 1;
+      }
+    }
+  }
+  const topStudentCareers = Object.entries(studentCareerFreq)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 8)
+    .map(([name, count]) => ({ name, count }));
+
+  // ── Counselor suggestions: careers counselors endorse / forward most ──────
+  const allReviews = await prisma.counselorReview.findMany({
+    select: {
+      modifiedCareers: true,
+      selection: { select: { selectedCareers: true } },
+    },
+  });
+  const counselorSuggFreq: Record<string, number> = {};
+  for (const review of allReviews) {
+    const careers = (review.modifiedCareers
+      ? (review.modifiedCareers as Array<{ careerTitle?: string }>)
+      : (review.selection.selectedCareers as Array<{ careerTitle?: string }>)) ?? [];
+    for (const c of (Array.isArray(careers) ? careers : [])) {
+      if (c.careerTitle) {
+        counselorSuggFreq[c.careerTitle] = (counselorSuggFreq[c.careerTitle] ?? 0) + 1;
+      }
+    }
+  }
+  const topCounselorSuggestions = Object.entries(counselorSuggFreq)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 8)
+    .map(([name, count]) => ({ name, count }));
+
   sendSuccess(res, {
     overview: {
       totalStudents,
@@ -405,6 +448,8 @@ export async function getAdminStats(_req: AuthRequest, res: Response): Promise<v
         ? Math.round(ratingAgg._avg.studentRating * 10) / 10
         : null,
     },
+    topStudentCareers,
+    topCounselorSuggestions,
     counselors,
     recentStudents: recentStudents.map((s) => ({
       id:                  s.id,

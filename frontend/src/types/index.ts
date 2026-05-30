@@ -300,6 +300,8 @@ export interface AdminStats {
     certsCount: number;
     assessmentCount: number;
   }>;
+  topStudentCareers: Array<{ name: string; count: number }>;
+  topCounselorSuggestions: Array<{ name: string; count: number }>;
 }
 
 export interface ActionStep {

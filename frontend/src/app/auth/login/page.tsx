@@ -41,7 +41,7 @@ export default function LoginPage() {
     <div className="h-screen overflow-hidden flex bg-background">
 
       {/* ── Left hero panel (70%) ─────────────────────────────────────────── */}
-      <div className="hidden lg:flex w-[70%] relative overflow-hidden flex-col">
+      <div className="hidden lg:flex w-[70%] relative overflow-hidden flex-col min-w-0">
         {/* Actual photo background */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -65,20 +65,20 @@ export default function LoginPage() {
           </Link>
 
           {/* Main message */}
-          <div className="flex-1 flex flex-col justify-center max-w-[500px] mt-12">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/20 px-3 py-1.5 text-xs font-semibold text-primary mb-8 w-fit backdrop-blur-sm">
+          <div className="flex-1 flex flex-col justify-center max-w-[780px] mt-10 min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/20 px-3 py-1.5 text-xs font-semibold text-primary mb-7 w-fit backdrop-blur-sm">
               <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
               10,000+ students guided
             </div>
 
-            <h2 className="font-display text-5xl xl:text-6xl font-bold text-white leading-[1.1] mb-6">
+            <h2 className="font-display text-4xl xl:text-5xl font-bold text-white leading-[1.1] mb-5 break-words">
               Your career<br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">journey</span><br />
               starts here.
             </h2>
 
-            <p className="text-white/60 text-lg leading-relaxed mb-10 max-w-sm">
-              AI-powered career matching meets expert human guidance — tailored to your unique talents and goals.
+            <p className="text-white/60 text-base leading-relaxed mb-8 max-w-xs">
+              AI-powered career matching meets expert human guidance  tailored to your unique talents.
             </p>
 
             <div className="space-y-4">
@@ -94,33 +94,33 @@ export default function LoginPage() {
           </div>
 
           {/* Testimonial card */}
-          <div className="bg-white/[0.07] backdrop-blur-md border border-white/10 rounded-2xl p-5 max-w-[380px]">
-            <div className="flex gap-0.5 mb-3">
+          {/* <div className="bg-white/[0.07] backdrop-blur-md border border-white/10 rounded-2xl p-4 max-w-[360px]">
+            <div className="flex gap-0.5 mb-2.5">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="w-3.5 h-3.5 rounded-sm bg-accent/80" />
+                <div key={i} className="w-3 h-3 rounded-sm bg-accent/80" />
               ))}
             </div>
-            <p className="text-white/75 text-sm leading-relaxed mb-3">
-              "Isbat Talent Tracker helped me discover my passion for UX design. The counselor feedback was exactly what I needed to choose the right path."
+            <p className="text-white/70 text-xs leading-relaxed mb-3 line-clamp-3">
+              "Isbat Talent Tracker helped me discover my passion for UX design. The counselor feedback was exactly what I needed."
             </p>
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center text-xs font-bold text-white shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center text-[10px] font-bold text-white shrink-0">
                 AM
               </div>
-              <div>
-                <p className="text-white/70 text-xs font-semibold">Amara M.</p>
-                <p className="text-white/35 text-xs">Design Student, Class of 2025</p>
+              <div className="min-w-0">
+                <p className="text-white/70 text-xs font-semibold truncate">Amara M.</p>
+                <p className="text-white/35 text-[10px] truncate">Design Student, Class of 2025</p>
               </div>
             </div>
-          </div>
+          </div> */}
         </div>
       </div>
 
       {/* ── Right form panel (30%) ────────────────────────────────────────── */}
-      <div className="flex-1 lg:w-[30%] flex flex-col justify-center p-8 lg:p-10 bg-background relative overflow-y-auto">
-        <ThemeToggle className="absolute top-6 right-6" />
+      <div className="flex-1 lg:w-[30%] flex flex-col justify-center p-6 lg:p-8 bg-background relative overflow-y-auto overflow-x-hidden min-w-0">
+        <ThemeToggle className="absolute top-5 right-5" />
 
-        <div className="w-full max-w-[300px] lg:max-w-none mx-auto lg:mx-0">
+        <div className="w-full max-w-[300px] lg:max-w-none mx-auto lg:mx-0 min-w-0">
           {/* Mobile logo */}
           <Link href="/" className="flex items-center gap-2.5 mb-8 lg:hidden">
             <div className="w-9 h-9 rounded-xl bg-gradient-artistic flex items-center justify-center">
