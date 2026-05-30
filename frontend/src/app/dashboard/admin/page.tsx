@@ -245,9 +245,9 @@ export default function AdminDashboardPage() {
               data={funnelData}
               startAngle={90} endAngle={-270}
             >
-              <RadialBar dataKey="value" cornerRadius={4} background={{ fill: 'hsl(var(--secondary))' }} />
+              <RadialBar dataKey="value" cornerRadius={4} background={{ fill: 'rgba(0,0,0,0.05)' }} />
               <Tooltip
-                contentStyle={{ fontSize: 11, borderRadius: 8, border: '1px solid hsl(var(--border))' }}
+                contentStyle={{ fontSize: 11, borderRadius: 8 }}
                 formatter={(v: number, _: string, props: { payload?: { name?: string } }) => [v, props?.payload?.name ?? '']}
               />
             </RadialBarChart>
@@ -301,7 +301,7 @@ export default function AdminDashboardPage() {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
               <Tooltip
-                contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid hsl(var(--border))' }}
+                contentStyle={{ fontSize: 12, borderRadius: 8 }}
                 formatter={(value: number, name: string) => [
                   value,
                   name === 'reviews' ? 'Reviews Given' : 'Students Assigned',
@@ -335,7 +335,7 @@ export default function AdminDashboardPage() {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
               <Tooltip
-                contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid hsl(var(--border))' }}
+                contentStyle={{ fontSize: 12, borderRadius: 8 }}
                 formatter={(value: number, name: string) => {
                   if (name === 'rating')  return [`${(value / 20).toFixed(1)} / 5`, 'Avg Rating'];
                   if (name === 'posts')   return [value, 'Advice Posts'];

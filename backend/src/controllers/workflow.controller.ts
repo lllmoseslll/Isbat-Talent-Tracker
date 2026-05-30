@@ -350,7 +350,7 @@ export async function getAdminStats(_req: AuthRequest, res: Response): Promise<v
         select: { id: true, studentRating: true, status: true },
       },
       counselorStudents: { select: { id: true } },
-      counselorAdvice:   { select: { id: true } },
+      postedAdvices:     { select: { id: true } },
     },
     orderBy: { createdAt: 'asc' },
   });
@@ -382,7 +382,7 @@ export async function getAdminStats(_req: AuthRequest, res: Response): Promise<v
       email:            c.email,
       totalReviews:     c.counselorReviews.length,
       studentsAssigned: c.counselorStudents.length,
-      advicePosts:      c.counselorAdvice.length,
+      advicePosts:      c.postedAdvices.length,
       avgRating:        rated.length > 0
         ? Math.round(rated.reduce((s, r) => s + (r.studentRating ?? 0), 0) / rated.length * 10) / 10
         : null,

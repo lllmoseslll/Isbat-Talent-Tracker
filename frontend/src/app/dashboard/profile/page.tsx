@@ -66,7 +66,7 @@ export default function ProfilePage() {
   }
 
   const tabs = [
-    { id: 'info', label: 'Personal IconInfo', icon: IconUser },
+    { id: 'info', label: 'Personal Info', icon: IconUser },
     { id: 'skills', label: 'Skills', icon: IconGradCap },
     { id: 'certifications', label: 'Certifications', icon: IconAward },
     { id: 'academic', label: 'Academic Records', icon: IconBookOpen },
@@ -107,7 +107,7 @@ export default function ProfilePage() {
         ))}
       </div>
 
-      {/* Personal IconInfo Tab */}
+      {/* Personal Info Tab */}
       {activeTab === 'info' && (
         <form onSubmit={handleSubmit(onSave)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -156,7 +156,7 @@ export default function ProfilePage() {
 
           <button
             type="submit"
-            disabled={updateProfile.isPending}
+            disabled={updateProfile.isPending || !isDirty}
             className="flex items-center gap-2 bg-primary text-primary-foreground px-6 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {updateProfile.isPending && <IconLoader className="w-4 h-4 animate-spin" />}
