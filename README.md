@@ -1,39 +1,46 @@
 # Isbat Talent Tracker
 
-A full-stack career guidance platform that combines **AI-powered career analysis** with **expert human counselor review** to help students discover, plan, and pursue the right career path.
+A career guidance web app for students. A student takes assessments, gets AI-ranked career matches, and a human counselor reviews the choices before a career plan is produced. Counselors and admins have their own dashboards.
 
----
+**Demo:** no hosted version. Run it locally ([Running the app](#running-the-app)) and sign in with a seeded login from [Demo accounts](#demo-accounts).
 
-## Table of Contents
+Designed and built by [Moses Peter](https://mosespeter.com).
 
-1. [Tech Stack](#tech-stack)
-2. [Prerequisites](#prerequisites)
-3. [Clone & Install](#clone--install)
-4. [Environment Variables](#environment-variables)
-5. [Database Setup](#database-setup)
-6. [Running the App](#running-the-app)
-7. [Demo Accounts](#demo-accounts)
-8. [User Journeys](#user-journeys)
-   - [Student Journey](#student-journey)
-   - [Counselor Journey](#counselor-journey)
-   - [Admin Journey](#admin-journey)
-9. [How AI is Implemented](#how-ai-is-implemented)
-10. [Project Structure](#project-structure)
+## Key features
 
----
+- **Student workflow:** register, onboarding wizard, three assessments (interest, aptitude, personality), AI career recommendations, select 1 to 3 careers, counselor review, generated career plan.
+- **AI recommendations:** Google Gemini scores each career on a 5-part, 100-point rubric and returns match reasons, skill gaps, courses and a learning path. Without a `GEMINI_API_KEY` it falls back to a rule-based version of the same rubric. See [How AI is implemented](#how-ai-is-implemented).
+- **Counselor review queue:** approve, modify or expand a student's choices with written feedback. Students can rate their counselor.
+- **Admin dashboard:** platform KPIs and charts, user management (create, edit, reset password, suspend, delete), student-to-counselor assignment.
+- **Counselor advice posts** that students can read and rate; light and dark themes.
 
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | Next.js 14 (App Router), TypeScript, Tailwind CSS, React Query, Zustand |
-| **Backend** | Node.js, Express.js, TypeScript |
-| **Database** | PostgreSQL with Prisma ORM |
-| **AI Engine** | Google Gemini 1.5 Flash (`@google/generative-ai`) |
-| **Auth** | JWT (access + refresh tokens), bcrypt |
-| **Email** | Nodemailer (SMTP) |
-| **Charts** | Recharts |
-| **Deployment** | Frontend → Vercel · Backend → Render/Railway · DB → Supabase/Railway |
+| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, React Query, Zustand, Recharts |
+| Backend | Node.js, Express, TypeScript |
+| Database | PostgreSQL with Prisma ORM |
+| AI | Google Gemini 1.5 Flash (`@google/generative-ai`) |
+| Auth | JWT (access and refresh tokens), bcrypt |
+| Email | Nodemailer (SMTP) |
+| Deployment (as documented) | Frontend on Vercel, backend on Render or Railway, database on Supabase or Railway |
+
+## Tests
+
+No automated tests or CI are set up in this repo. The backend has `npm run lint` (ESLint) and the frontend has `npm run lint` (`next lint`).
+
+## Contents
+
+1. [Prerequisites](#prerequisites)
+2. [Clone and install](#clone--install)
+3. [Environment variables](#environment-variables)
+4. [Database setup](#database-setup)
+5. [Running the app](#running-the-app)
+6. [Demo accounts](#demo-accounts)
+7. [User journeys](#user-journeys)
+8. [How AI is implemented](#how-ai-is-implemented)
+9. [Project structure](#project-structure)
 
 ---
 
@@ -53,8 +60,8 @@ Make sure the following are installed before you begin:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/talent-tracker.git
-cd talent-tracker
+git clone https://github.com/lllmoseslll/Isbat-Talent-Tracker.git
+cd Isbat-Talent-Tracker
 
 # 2. Install backend dependencies
 cd backend
@@ -110,10 +117,15 @@ CLIENT_URL=http://localhost:3000
 
 ### Frontend (`frontend/.env.local`)
 
-Create a `.env.local` file in the `frontend/` directory:
+Copy the example file (it contains the line below):
+
+```bash
+cd frontend
+cp .env.local.example .env.local
+```
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
 ```
 
 ---
@@ -304,7 +316,7 @@ The student can also read career advice posts published by their counselor and o
 - `/dashboard/assessments` — Assessment library and results
 - `/dashboard/recommendations` — Path Finder (AI matches + history)
 - `/dashboard/career-plan` — Career plan + counselor feedback
-- `/dashboard/careers` — Career Explorer (500+ career profiles)
+- `/dashboard/careers` — Career Explorer
 - `/dashboard/advice` — Counselor advice posts
 
 ---
@@ -467,7 +479,7 @@ The platform is fully functional without a Gemini key — AI simply produces les
 ## Project Structure
 
 ```
-talent-tracker/
+Isbat-Talent-Tracker/
 ├── backend/
 │   ├── prisma/
 │   │   ├── schema.prisma         # Database schema (all models)
